@@ -17,6 +17,7 @@ import (
 
 	"github.com/axonops/cqlai/internal/ai"
 	"github.com/axonops/cqlai/internal/config"
+	"github.com/axonops/cqlai/internal/db"
 	"github.com/axonops/cqlai/internal/policy"
 )
 
@@ -27,8 +28,9 @@ import (
 // noCluster is a source with a policy and no cluster.
 type noCluster struct{ pol policy.Policy }
 
-func (n noCluster) Policy() policy.Policy { return n.pol }
-func (n noCluster) SchemaVersion() string { return "" }
+func (n noCluster) Policy() policy.Policy  { return n.pol }
+func (n noCluster) SchemaVersion() string  { return "" }
+func (n noCluster) Invalidate(*db.Session) {}
 func (n noCluster) Env() ai.ToolEnv {
 	return ai.ToolEnv{Policy: n.pol, NotConnected: "not connected to nowhere:9042"}
 }
