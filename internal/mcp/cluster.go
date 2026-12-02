@@ -172,16 +172,19 @@ func (c *cluster) close() {
 	}
 }
 
-// invalidate drops a dead session so the next connected() reconnects at once.
-// Unlike close, it clears the failure throttle too: the session worked a moment
-// ago, so this is a loss to recover from, not a failed attempt to back off from.
-func (c *cluster) invalidate() {
+// invalidate drops dead, if it is still the session, so the next connected()
+// reconnects at once. A call that failed on an older session must not close
+// the one another call has since built. Unlike close, it clears the failure
+// throttle too: the session worked a moment ago, so this is a loss to recover
+// from, not a failed attempt to back off from.
+func (c *cluster) invalidate(dead *db.Session) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.session != nil {
-		c.session.Close()
-		c.session, c.schema = nil, nil
+	if dead == nil || c.session != dead {
+		return
 	}
+	c.session.Close()
+	c.session, c.schema = nil, nil
 	c.failed, c.tried = "", time.Time{}
 }
 
@@ -204,7 +207,7 @@ type fixed struct {
 	link *cluster
 }
 
-func (f fixed) Policy() policy.Policy { return f.pol }
-func (f fixed) Env() ai.ToolEnv       { return f.link.env(f.pol) }
-func (f fixed) SchemaVersion() string { return f.link.version() }
-func (f fixed) Invalidate()           { f.link.invalidate() }
+func (f fixed) Policy() policy.Policy       { return f.pol }
+func (f fixed) Env() ai.ToolEnv             { return f.link.env(f.pol) }
+func (f fixed) SchemaVersion() string       { return f.link.version() }
+func (f fixed) Invalidate(dead *db.Session) { f.link.invalidate(dead) }

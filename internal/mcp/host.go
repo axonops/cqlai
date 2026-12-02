@@ -21,6 +21,7 @@ import (
 
 	"github.com/axonops/cqlai/internal/ai"
 	"github.com/axonops/cqlai/internal/config"
+	"github.com/axonops/cqlai/internal/db"
 	"github.com/axonops/cqlai/internal/policy"
 	"github.com/axonops/cqlai/internal/session"
 )
@@ -302,12 +303,12 @@ func (h *Host) SchemaVersion() string {
 
 // Invalidate drops the served cluster's dead session so the next call
 // reconnects. Source.
-func (h *Host) Invalidate() {
+func (h *Host) Invalidate(dead *db.Session) {
 	h.mu.Lock()
 	link := h.link
 	h.mu.Unlock()
 	if link != nil {
-		link.invalidate()
+		link.invalidate(dead)
 	}
 }
 

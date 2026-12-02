@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/axonops/cqlai/internal/ai"
+	"github.com/axonops/cqlai/internal/db"
 	"github.com/axonops/cqlai/internal/logger"
 	"github.com/axonops/cqlai/internal/policy"
 )
@@ -34,9 +35,10 @@ type Source interface {
 	// SchemaVersion is the cluster's schema version, or "" without a
 	// cluster. It never connects: it is asked every few seconds.
 	SchemaVersion() string
-	// Invalidate drops the current session so the next Env reconnects. It is
-	// called when a tool call found the connection pool empty.
-	Invalidate()
+	// Invalidate drops dead, if it is still the current session, so the next
+	// Env reconnects. It is called when a tool call found the connection pool
+	// empty.
+	Invalidate(dead *db.Session)
 }
 
 // Server answers MCP messages, from stdin or over HTTP.
@@ -397,7 +399,7 @@ func (s *Server) call(ctx context.Context, name string, args map[string]any) any
 	// The connection pool was empty: the session is dead (idle connections
 	// dropped, a restart). Drop it so the next call builds a fresh one.
 	if outcome.ConnLost {
-		s.source.Invalidate()
+		s.source.Invalidate(env.Session)
 	}
 
 	entry.Statement = outcome.Statement
