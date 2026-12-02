@@ -14,10 +14,16 @@
 
 **As funcións de IA son completamente opcionais** - CQLAI funciona perfectamente como un shell CQL independente sen ningunha configuración de IA ou claves API.
 
+**Servidor MCP integrado** - `cqlai mcp` permite que un asistente de IA como Claude Code lea o teu clúster a través do [Model Context Protocol](https://modelcontextprotocol.io). Nunca cambia datos nin esquema: un cambio propóñese para que o executes ti. Ver [Servidor MCP](#servidor-mcp).
+
 <div align="center">
   <video src="https://github.com/user-attachments/assets/334bd302-3152-4f48-9d2d-ed617e8d86d3" controls width="100%" style="max-width: 800px;">
     Your browser does not support the video tag.
   </video>
+</div>
+
+<div align="center">
+  <img src="./assets/cqlai-mcp.png" alt="Un asistente de IA listando os keyspaces dun clúster a través de cqlai mcp" width="100%" style="max-width: 800px;">
 </div>
 
 <div align="center">
@@ -98,6 +104,7 @@ Está construído con [Bubble Tea](https://github.com/charmbracelet/bubbletea), 
 - Conexións gardadas: CQLAI arranca sen clúster e conéctase a unha con nome desde o menú `FILE`
 - Unha ventá `PREFERENCES` que edita `cqlai.json` desde o propio shell
 - Rato en todas partes: lapelas e axustes clicables, arrastrar para seleccionar e copiar, e un menú `FILE`
+- Un servidor MCP (`cqlai mcp`) que permite a un asistente de IA ler o clúster, cos permisos que definas, sen cambiar datos nin esquema
 - **Opcional**: IA que escribe CQL en linguaxe natural, le unha traza de consulta e revisa a definición dunha táboa ([OpenAI](https://openai.com/), [Anthropic](https://www.anthropic.com/), [Google Gemini](https://ai.google.dev/), [Ollama](https://ollama.ai/), [OpenRouter](https://openrouter.ai/))
 
 Animámoste a **probar CQLAI hoxe** e axudar a dar forma ao seu desenvolvemento. A túa retroalimentación e contribucións son valiosas para facer deste o mellor shell CQL para a comunidade de Cassandra. Por favor [reporta problemas](https://github.com/axonops/cqlai/issues) ou [contribúe](https://github.com/axonops/cqlai/pulls).
@@ -205,6 +212,7 @@ cqlai [opcións]
 | `--keyspace <keyspace>` | `-k` | Keyspace predeterminado (sobrescribe config) |
 | `--username <usuario>` | `-u` | Usuario para autenticación |
 | `--password <contrasinal>` | `-p` | Contrasinal para autenticación* |
+| `--vault-path <ruta>` | | Le o usuario e o contrasinal de Vault ou OpenBao, p. ex. `database/creds/myrole` (ver abaixo) |
 | `--no-confirm` | | Desactivar confirmacións para comandos destrutivos (DROP, DELETE, TRUNCATE) |
 | `--connect-timeout <segundos>` | | Tempo de espera de conexión (predeterminado: 10) |
 | `--request-timeout <segundos>` | | Tempo de espera de petición (predeterminado: 10) |
@@ -214,6 +222,36 @@ cqlai [opcións]
 1. *Liña de comandos con `-p` (non recomendado - visible na lista de procesos)*
 2. *Solicitude interactiva cando se usa `-u` sen `-p` (recomendado)*
 3. *Variable de contorno `CQLAI_PASSWORD` (bo para automatización)*
+
+#### Credenciais de Vault ou OpenBao
+
+Co motor de segredos de bases de datos, cqlai pode obter credenciais de curta
+duración en lugar de usar un contrasinal gardado:
+
+```bash
+export BAO_ADDR=https://openbao.example.com:8200   # ou VAULT_ADDR
+export BAO_TOKEN=$(bao login -method=oidc -field=token) # ou VAULT_TOKEN
+cqlai --vault-path database/creds/reader cassandra.example.com
+```
+
+cqlai le a ruta unha vez antes de conectar, e o seu usuario e contrasinal
+substitúen a `-u`/`-p`, e non se pide contrasinal. O lease revógase ao saír,
+tamén con `kill` ou ao colgar a terminal; se o token non ten permiso para
+revogalo, ou cqlai morre con `SIGKILL`, o lease caduca co seu TTL. cqlai non
+renova o lease: cando caduca, Vault elimina o usuario e a sesión xa non se pode
+usar.
+
+| Variable | Uso |
+|---|---|
+| `BAO_ADDR` / `VAULT_ADDR` | Enderezo do servidor (obrigatorio) |
+| `BAO_TOKEN` / `VAULT_TOKEN` | Token; se non está, úsase `~/.vault-token` |
+| `BAO_CACERT` / `VAULT_CACERT` | Certificado da CA para o TLS do servidor |
+| `BAO_NAMESPACE` / `VAULT_NAMESPACE` | Namespace (Vault Enterprise) |
+
+Se están as dúas, gaña a variable `BAO_`.
+
+A ruta tamén se pode indicar con `CQLAI_VAULT_PATH`, ou como `vaultPath` en
+`cqlai.json`, na raíz ou nunha conexión gardada.
 
 #### Opcións de Modo Batch
 | Opción | Curta | Descrición |
@@ -535,6 +573,7 @@ SOURCE '/ruta/<Tab>    -- Mostra: arquivos en /ruta/
 - **Filtrado Intelixente:** Os autocompletados fíltranse segundo o contexto actual
 - **Escape para Cancelar:** Preme `Esc` para pechar o modal de autocompletado
 - **Que Escribir:** Onde a seguinte palabra é túa para inventala - o nome dun keyspace, unha táboa, unha columna, ou un valor - a lista dío en vez de quedar baleira: `<table name>`, `<column name>`, `<value>`. Esa nota móstrase en cursiva e nunca se insire no prompt.
+- **Nomes entre Comiñas:** Un keyspace, unha táboa ou unha columna cuxo nome ten maiúsculas, comeza por un díxito ou un guión baixo, é unha palabra reservada como `order`, ou ten outros caracteres que CQL pasaría a minúsculas ou rexeitaría insírese entre comiñas dobres: `SELECT * FROM My<Tab>` dá `"MyKeyspace".`, e a táboa seguinte `"MyKeyspace"."TableA"`. Sen comiñas, CQL lería o nome como `mykeyspace`. Tamén funciona se escribes ti a comiña de apertura.
 
 #### Exemplos
 
@@ -635,6 +674,11 @@ Os meta-comandos proporcionan funcionalidade adicional máis alá do CQL estánd
   DESCRIBE CLUSTER                      -- Mostrar información do clúster
   DESC <keyspace>.<táboa>               -- Atallo para descrición de táboa
   ```
+
+  Un nome lese como o le CQL: sen comiñas, en minúsculas, así que un con
+  maiúsculas vai entre comiñas dobres - `DESCRIBE TABLE "MyKeyspace"."TableA"`.
+  Tamén un que comeza por un díxito ou un guión baixo, ou que é unha palabra
+  reservada.
 
 #### Exportación/Importación de Datos
 - **COPY TO** - Exportar datos de táboa a arquivo CSV ou Parquet
@@ -755,6 +799,7 @@ Os meta-comandos proporcionan funcionalidade adicional máis alá do CQL estánd
   ```sql
   SHOW VERSION          -- Mostrar versión de Cassandra
   SHOW HOST            -- Mostrar detalles de conexión actual
+SHOW USER            -- Mostrar o usuario co que se iniciou sesión
   SHOW SESSION         -- Mostrar toda a configuración de sesión
   ```
 
@@ -1125,6 +1170,7 @@ Variables de contorno comúns:
 - `CQLAI_KEYSPACE` - Keyspace predeterminado
 - `CQLAI_USERNAME` - Nome de usuario para autenticación
 - `CQLAI_PASSWORD` - Contrasinal para autenticación
+- `CQLAI_VAULT_PATH` - Ruta de Vault/OpenBao da que ler o usuario e o contrasinal
 - `CQLAI_PAGE_SIZE` - Tamaño de paxinación en modo batch (predeterminado: 100)
 - `CQLAI_NO_CONFIRM` - Establecer a `true` ou `1` para desactivar confirmacións de comandos destrutivos
 - `CQLSH_RC` - Ruta a arquivo CQLSHRC personalizado
@@ -1329,6 +1375,7 @@ Arrinca haxa ou non clúster, e conéctase na primeira chamada.
 | `--tls-cert FICHEIRO`, `--tls-key FICHEIRO` | Serve HTTPS con este certificado e esta clave (PEM) |
 | `--tls-client-ca FICHEIRO` | Pide a cada cliente un certificado asinado por esta CA (PEM) |
 | `--connection NOME` | Headless: a conexión gardada que se usa |
+| `--vault-path RUTA` | Headless: le o usuario e o contrasinal desta ruta de Vault/OpenBao |
 | `--permit SELECT,DESCRIBE` | Só estas ordes, das que permiten os axustes |
 | `--keyspaces ks1,ks2` | Só estes keyspaces son visibles, dos que permiten os axustes |
 | `--max-rows N` | O tamaño de páxina, se é menor que o dos axustes |

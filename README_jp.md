@@ -14,10 +14,16 @@
 
 **AI機能は完全にオプションです** - CQLAIはAI設定やAPIキーなしでも、スタンドアロンのCQLシェルとして完璧に動作します。
 
+**MCPサーバー内蔵** - `cqlai mcp` を使うと、Claude CodeなどのAIアシスタントが [Model Context Protocol](https://modelcontextprotocol.io) を通してクラスタを読み取れます。データやスキーマを変更することはありません。変更は提案され、実行するのはあなたです。[MCPサーバー](#mcpサーバー)を参照してください。
+
 <div align="center">
   <video src="https://github.com/user-attachments/assets/334bd302-3152-4f48-9d2d-ed617e8d86d3" controls width="100%" style="max-width: 800px;">
     Your browser does not support the video tag.
   </video>
+</div>
+
+<div align="center">
+  <img src="./assets/cqlai-mcp.png" alt="cqlai mcpを通してAIアシスタントがクラスタのキースペースを一覧表示している様子" width="100%" style="max-width: 800px;">
 </div>
 
 <div align="center">
@@ -85,6 +91,7 @@
 - 保存された接続: クラスタなしで起動し、`FILE` メニューから名前付きの接続に接続
 - シェル内から `cqlai.json` を編集する `PREFERENCES` ウィンドウ
 - 全面的なマウス対応: クリックできるタブと設定、ドラッグで選択してコピー、`FILE` メニュー
+- AIアシスタントが、設定した権限の範囲でクラスタを読み取れるMCPサーバー(`cqlai mcp`)。データやスキーマは変更しません
 - **オプション**: 平易な言葉からCQLを書き、クエリトレースを読み、テーブル定義をレビューするAI([OpenAI](https://openai.com/)、[Anthropic](https://www.anthropic.com/)、[Google Gemini](https://ai.google.dev/)、[Ollama](https://ollama.ai/)、[OpenRouter](https://openrouter.ai/))
 
 **今すぐCQLAIをお試しください**。開発にご協力いただければ幸いです！フィードバックと貢献は、CassandraコミュニティにとってベストなCQLシェルを作るために非常に貴重です。[問題を報告](https://github.com/axonops/cqlai/issues)するか、[貢献](https://github.com/axonops/cqlai/pulls)してください。
@@ -194,6 +201,7 @@ cqlai [options] [host [port]]
 | `--keyspace <keyspace>` | `-k` | デフォルトのキースペース(設定を上書き) |
 | `--username <username>` | `-u` | 認証用のユーザー名 |
 | `--password <password>` | `-p` | 認証用のパスワード* |
+| `--vault-path <path>` | | VaultまたはOpenBaoからユーザー名とパスワードを読み取る(例: `database/creds/myrole`、下記参照) |
 | `--ssl` | | SSL/TLS接続を有効化 |
 | `--consistency <level>` | | デフォルトの整合性レベル（例: ONE、QUORUM、LOCAL_QUORUM） |
 | `--no-confirm` | | 破壊的コマンド(DROP、DELETE、TRUNCATE)の確認プロンプトを無効化 |
@@ -205,6 +213,35 @@ cqlai [options] [host [port]]
 1. *`-p`でコマンドライン指定(推奨されません - プロセスリストに表示されます)*
 2. *`-u`を`-p`なしで使用した場合の対話型プロンプト(推奨)*
 3. *環境変数`CQLAI_PASSWORD`(自動化に適しています)*
+
+#### VaultまたはOpenBaoからの認証情報
+
+データベースシークレットエンジンを使うと、保存したパスワードの代わりに短期間の
+認証情報を取得できます:
+
+```bash
+export BAO_ADDR=https://openbao.example.com:8200   # またはVAULT_ADDR
+export BAO_TOKEN=$(bao login -method=oidc -field=token) # またはVAULT_TOKEN
+cqlai --vault-path database/creds/reader cassandra.example.com
+```
+
+cqlaiは接続前にパスを一度読み取り、そのユーザー名とパスワードが`-u`/`-p`より
+優先され、パスワードは尋ねられません。リースは終了時(`kill`やハングアップを含む)
+に取り消されます。トークンに取り消しの権限がない場合や、cqlaiが`SIGKILL`で
+終了した場合、リースはTTLで期限切れになります。cqlaiはリースを更新しません。
+期限が切れるとVaultがユーザーを削除し、セッションは使えなくなります。
+
+| 変数 | 用途 |
+|---|---|
+| `BAO_ADDR` / `VAULT_ADDR` | サーバーのアドレス(必須) |
+| `BAO_TOKEN` / `VAULT_TOKEN` | トークン。未設定なら`~/.vault-token` |
+| `BAO_CACERT` / `VAULT_CACERT` | サーバーのTLS用CA証明書 |
+| `BAO_NAMESPACE` / `VAULT_NAMESPACE` | ネームスペース(Vault Enterprise) |
+
+両方が設定されている場合は`BAO_`の変数が優先されます。
+
+パスは`CQLAI_VAULT_PATH`、または`cqlai.json`の`vaultPath`(トップレベルまたは
+保存済みの接続)でも指定できます。
 
 #### バッチモードオプション
 | オプション | 短縮 | 説明 |
@@ -564,6 +601,7 @@ SOURCE '/path/<Tab>    -- 表示: /path/のファイル
 - **スマートフィルタリング:** 補完は現在のコンテキストに基づいてフィルタリングされます
 - **Escでキャンセル:** `Esc`を押して補完モーダルを閉じます
 - **何を入力するか:** 次の語を自分で決める場所 - キースペース名、テーブル名、カラム名、値 - では、リストが空になる代わりにそれを示します: `<table name>`、`<column name>`、`<value>`。この注記はイタリックで表示され、プロンプトには挿入されません。
+- **引用符付きの名前:** 大文字を含む名前、数字やアンダースコアで始まる名前、`order` のような予約語、またはCQLが小文字に変換したり受け付けなかったりする文字を含むキースペース名、テーブル名、カラム名は、二重引用符付きで挿入されます。`SELECT * FROM My<Tab>` は `"MyKeyspace".` になり、続くテーブルは `"MyKeyspace"."TableA"` になります。引用符がないと、CQLは名前を `mykeyspace` と読みます。開き引用符を自分で入力しても補完できます。
 
 #### 例
 
@@ -664,6 +702,10 @@ Cassandraクラスタがサポートする任意の有効なCQLステートメ�
   DESCRIBE CLUSTER                      -- クラスタ情報を表示
   DESC <keyspace>.<table>               -- テーブル記述の短縮形
   ```
+
+  名前はCQLと同じように読まれます。引用符がなければ小文字として扱われるため、大文字を含む
+  名前は二重引用符で囲みます: `DESCRIBE TABLE "MyKeyspace"."TableA"`。数字やアンダー
+  スコアで始まる名前、予約語も同様です。
 
 #### データエクスポート/インポート
 - **COPY TO** - テーブルデータをCSVまたはParquetファイルにエクスポート
@@ -783,6 +825,7 @@ Cassandraクラスタがサポートする任意の有効なCQLステートメ�
   ```sql
   SHOW VERSION          -- Cassandraバージョンを表示
   SHOW HOST            -- 現在の接続詳細を表示
+SHOW USER            -- ログインしているユーザーを表示
   SHOW SESSION         -- すべてのセッション設定を表示
   ```
 
@@ -993,6 +1036,7 @@ CQLAIがサポートするすべての環境変数です。`CQLAI_*`変数は`CA
 - `CQLAI_KEYSPACE`または`CASSANDRA_KEYSPACE` - デフォルトのキースペース
 - `CQLAI_USERNAME`または`CASSANDRA_USERNAME` - 認証ユーザー名
 - `CQLAI_PASSWORD`または`CASSANDRA_PASSWORD` - 認証パスワード
+- `CQLAI_VAULT_PATH` - ユーザー名とパスワードを読み取るVault/OpenBaoのパス
 - `CQLAI_CONNECT_TIMEOUT` - 接続タイムアウト（秒単位、デフォルト: 10）
 - `CQLAI_REQUEST_TIMEOUT` - リクエストタイムアウト（秒単位、デフォルト: 10）
 - `CQLAI_NO_CONFIRM` - `true`または`1`に設定して破壊的コマンドの確認プロンプトを無効化
@@ -1254,6 +1298,7 @@ CQLAI 0.3.3 以前は、トークンを `~/.cqlai_mcp_token` に、監査ログ�
 | `--tls-cert ファイル`, `--tls-key ファイル` | この証明書と鍵でHTTPSを提供 (PEM) |
 | `--tls-client-ca ファイル` | 各クライアントに、このCAが署名した証明書を求める (PEM) |
 | `--connection 名前` | ヘッドレス: 使う保存済みの接続 |
+| `--vault-path パス` | ヘッドレス: このVault/OpenBaoのパスからユーザー名とパスワードを読み取る |
 | `--permit SELECT,DESCRIBE` | 設定が許可するコマンドのうち、これだけを許可 |
 | `--keyspaces ks1,ks2` | 設定が許可するキースペースのうち、これだけを見せる |
 | `--max-rows N` | ページサイズ(設定より小さい場合) |

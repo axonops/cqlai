@@ -84,6 +84,7 @@ func (m *MainModel) connectWith(save bool) (*MainModel, tea.Cmd) {
 		ConnectTimeout:  cfg.ConnectTimeout,
 		RequestTimeout:  cfg.RequestTimeout,
 		SocketKeepalive: cfg.SocketKeepalive,
+		VaultPath:       cfg.VaultPath,
 	})
 	if err != nil {
 		logger.DebugfToFile("Connect", "Connecting to %s:%d: %v", cfg.Host, cfg.Port, err)

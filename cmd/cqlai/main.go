@@ -1,15 +1,22 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
+	"os/signal"
 	"strconv"
 	"strings"
+	"syscall"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/axonops/cqlai/internal/batch"
+	"github.com/axonops/cqlai/internal/logger"
 	"github.com/axonops/cqlai/internal/mcp"
+	"github.com/axonops/cqlai/internal/telemetry"
 	"github.com/axonops/cqlai/internal/ui"
+	"github.com/axonops/cqlai/internal/vault"
 	"github.com/spf13/pflag"
 	"golang.org/x/term"
 )
@@ -18,16 +25,21 @@ import (
 var Version = "dev"
 
 func main() {
+	telemetry.SetServiceVersion(Version)
+
 	// `cqlai mcp` is a server on stdin and stdout, with flags of its own. It
 	// goes first: stdin is not a terminal there, which below means batch mode,
 	// and nothing may prompt on it.
 	if len(os.Args) > 1 && os.Args[1] == "mcp" {
 		options, carryOn, code := mcp.ParseOptions(os.Args[2:], os.Stderr)
 		if !carryOn {
-			os.Exit(code)
+			exit(code)
 		}
+		startTelemetry(envTrue("CQLAI_OTEL"))
 		if options.Headless {
-			os.Exit(mcp.RunHeadless(options, Version))
+			code := mcp.RunHeadless(options, Version)
+			vault.RevokeAll()
+			exit(code)
 		}
 
 		// The terminal app, serving MCP for whichever connection is picked
@@ -43,15 +55,16 @@ func main() {
 		})
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Error creating model: %v\n", err)
-			os.Exit(1)
+			exit(1)
 		}
 		err = runInteractive(m)
 		m.CloseMCP()
+		vault.RevokeAll()
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Error starting program: %v", err)
-			os.Exit(1)
+			exit(1)
 		}
-		os.Exit(0)
+		exit(0)
 	}
 
 	// Parse command-line flags using pflag for POSIX/GNU-style flags
@@ -61,6 +74,7 @@ func main() {
 		keyspace              string
 		username              string
 		password              string
+		vaultPath             string
 		noConfirm             bool
 		connectTimeout        int
 		requestTimeout        int
@@ -75,6 +89,7 @@ func main() {
 		noHeader              bool
 		fieldSep              string
 		pageSize              int
+		otelEnabled           bool
 		configFile            string
 		version               bool
 		help                  bool
@@ -86,6 +101,7 @@ func main() {
 	pflag.StringVarP(&keyspace, "keyspace", "k", "", "Default keyspace (overrides config)")
 	pflag.StringVarP(&username, "username", "u", "", "Username for authentication (overrides config)")
 	pflag.StringVarP(&password, "password", "p", "", "Password for authentication (overrides config)")
+	pflag.StringVar(&vaultPath, "vault-path", "", "Read the username and password from this Vault/OpenBao path, e.g. database/creds/myrole (needs VAULT_ADDR and VAULT_TOKEN, or BAO_ADDR and BAO_TOKEN)")
 	pflag.BoolVar(&noConfirm, "no-confirm", false, "Disable confirmation prompts for dangerous commands")
 	pflag.IntVar(&connectTimeout, "connect-timeout", 10, "Connection timeout in seconds")
 	pflag.IntVar(&requestTimeout, "request-timeout", 10, "Request timeout in seconds")
@@ -95,6 +111,7 @@ func main() {
 	pflag.BoolVar(&sslInsecureSkipVerify, "ssl-insecure-skip-verify", false, "Skip SSL certificate verification (not recommended for production)")
 	pflag.StringVar(&consistency, "consistency", "", "Default consistency level (e.g., ONE, QUORUM, LOCAL_QUORUM)")
 	pflag.StringVar(&configFile, "config-file", "", "Path to config file (overrides default locations)")
+	pflag.BoolVar(&otelEnabled, "otel", false, "Send OpenTelemetry spans for CQL requests (exporter set with OTEL_* variables)")
 
 	// Batch mode flags (compatible with cqlsh)
 	pflag.StringVarP(&execute, "execute", "e", "", "Execute CQL statement and exit")
@@ -115,7 +132,7 @@ func main() {
 
 	if len(args) > 2 {
 		fmt.Fprintf(os.Stderr, "Error: unexpected positional arguments: %v\nUsage: cqlai [options] [host [port]]\n", args[2:])
-		os.Exit(1)
+		exit(1)
 	}
 
 	for i, val := range args {
@@ -134,7 +151,7 @@ func main() {
 			p, err := strconv.Atoi(val)
 			if err != nil {
 				fmt.Fprintf(os.Stderr, "Error: invalid port number %q\n", val)
-				os.Exit(1)
+				exit(1)
 			}
 			port = p
 		}
@@ -148,13 +165,13 @@ func main() {
 		fmt.Println("       cqlai mcp [options]    the shell, serving MCP to an AI client (cqlai mcp --help)")
 		fmt.Println()
 		pflag.PrintDefaults()
-		os.Exit(0)
+		exit(0)
 	}
 
 	// Handle version flag
 	if version {
 		fmt.Printf("cqlai version %s\n", Version)
-		os.Exit(0)
+		exit(0)
 	}
 
 	// Validate --format value
@@ -163,7 +180,7 @@ func main() {
 		// valid
 	default:
 		fmt.Fprintf(os.Stderr, "Error: invalid output format %q (valid: ascii, json, csv, table)\n", format)
-		os.Exit(1)
+		exit(1)
 	}
 
 	// Validate --consistency value if provided
@@ -174,7 +191,7 @@ func main() {
 			consistency = strings.ToUpper(consistency)
 		default:
 			fmt.Fprintf(os.Stderr, "Error: invalid consistency level %q (valid: ANY, ONE, TWO, THREE, QUORUM, ALL, LOCAL_QUORUM, EACH_QUORUM, LOCAL_ONE, SERIAL, LOCAL_SERIAL)\n", consistency)
-			os.Exit(1)
+			exit(1)
 		}
 	}
 
@@ -226,6 +243,9 @@ func main() {
 			}
 		}
 	}
+	if !otelEnabled {
+		otelEnabled = envTrue("CQLAI_OTEL")
+	}
 	if !noConfirm {
 		if envNoConfirm := os.Getenv("CQLAI_NO_CONFIRM"); envNoConfirm != "" {
 			noConfirm = envNoConfirm == "true" || envNoConfirm == "1"
@@ -265,6 +285,10 @@ func main() {
 		}
 	}
 
+	if vaultPath == "" {
+		vaultPath = os.Getenv("CQLAI_VAULT_PATH")
+	}
+
 	// Check password environment variable before interactive prompt
 	// Precedence: CLI flag (-p) > env var > interactive prompt
 	if password == "" {
@@ -287,13 +311,13 @@ func main() {
 	}
 
 	// Prompt for password interactively only if still empty and username was provided
-	if username != "" && password == "" && isTerminal() {
+	if username != "" && password == "" && vaultPath == "" && isTerminal() {
 		fmt.Fprintf(os.Stderr, "Password: ")
 		passwordBytes, err := term.ReadPassword(int(os.Stdin.Fd())) //nolint:gosec // G115: fd conversion is safe on all supported platforms
 		fmt.Fprintln(os.Stderr)                                     // Print newline after password input
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Error reading password: %v\n", err)
-			os.Exit(1)
+			exit(1)
 		}
 		password = string(passwordBytes)
 	}
@@ -317,6 +341,7 @@ func main() {
 		Keyspace:              keyspace,
 		Username:              username,
 		Password:              password,
+		VaultPath:             vaultPath,
 		RequireConfirmation:   !noConfirm,
 		ConnectTimeout:        connectTimeout,
 		RequestTimeout:        requestTimeout,
@@ -329,10 +354,14 @@ func main() {
 		PageSize:              pageSize,
 	}
 
+	startTelemetry(otelEnabled)
+
 	// Check if we're in batch mode
 	isBatchMode := execute != "" || executeFile != "" || !isTerminal()
 
 	if isBatchMode {
+		revokeOnSignal()
+
 		// Batch mode execution
 		batchOptions := &batch.Options{
 			Execute:     execute,
@@ -347,7 +376,7 @@ func main() {
 		executor, err := batch.NewExecutor(batchOptions, os.Stdout)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
-			os.Exit(1)
+			exit(1)
 		}
 		// Execute based on input source
 		if execute != "" { //nolint:gocritic // more readable as if
@@ -362,23 +391,58 @@ func main() {
 		}
 
 		_ = executor.Close() // Error already handled in defer
+		vault.RevokeAll()
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
-			os.Exit(1)
+			exit(1)
 		}
 	} else {
 		// Interactive mode - use Bubble Tea UI
 		m, err := ui.NewMainModelWithConnectionOptions(connOptions)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Error creating model: %v\n", err)
-			os.Exit(1)
+			exit(1)
 		}
 
-		if err := runInteractive(m); err != nil {
+		err = runInteractive(m)
+		vault.RevokeAll()
+		if err != nil {
 			fmt.Fprintf(os.Stderr, "Error starting program: %v", err)
-			os.Exit(1)
+			exit(1)
 		}
 	}
+	exit(0)
+}
+
+// startTelemetry starts OpenTelemetry tracing when the flag or CQLAI_OTEL asks
+// for it. "otel" in cqlai.json is read when the session connects instead,
+// since that is where the file is loaded.
+func startTelemetry(enabled bool) {
+	if !enabled {
+		return
+	}
+	if err := telemetry.Start(context.Background()); err != nil {
+		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		exit(1)
+	}
+}
+
+// exit sends the spans still waiting to be exported, then exits. os.Exit
+// skips deferred calls, so every way out of main goes through here.
+func exit(code int) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	if err := telemetry.Shutdown(ctx); err != nil {
+		// Not printed: stderr is the screen or the output.
+		logger.DebugfToFile("Telemetry", "spans not all sent: %v", err)
+	}
+	cancel()
+	os.Exit(code)
+}
+
+// envTrue reports whether the environment variable is "true" or "1".
+func envTrue(name string) bool {
+	v := os.Getenv(name)
+	return v == "true" || v == "1"
 }
 
 // runInteractive runs the Bubble Tea UI.
@@ -391,6 +455,21 @@ func runInteractive(m tea.Model) error {
 	// which asks for the alternate screen and leaves the mouse to the terminal.
 	p := tea.NewProgram(m)
 
+	// Without this, kill -TERM or a hangup ended the shell before its Vault
+	// lease was revoked.
+	signals := make(chan os.Signal, 1)
+	signal.Notify(signals, syscall.SIGTERM, syscall.SIGHUP)
+	defer signal.Stop(signals)
+	done := make(chan struct{})
+	defer close(done)
+	go func() {
+		select {
+		case <-signals:
+			p.Quit()
+		case <-done:
+		}
+	}()
+
 	// Give the wheel back to the terminal however we leave. Bubble Tea already
 	// restores the alternate screen and mouse state itself.
 	defer ui.DisableAlternateScroll()
@@ -398,6 +477,22 @@ func runInteractive(m tea.Model) error {
 
 	_, err := p.Run()
 	return err
+}
+
+// revokeOnSignal revokes any Vault lease before TERM or HUP ends the process.
+// Ctrl+C is left to batch mode, which stops the running statement with it.
+func revokeOnSignal() {
+	signals := make(chan os.Signal, 1)
+	signal.Notify(signals, syscall.SIGTERM, syscall.SIGHUP)
+	go func() {
+		sig := <-signals
+		vault.RevokeAll()
+		code := 1
+		if s, ok := sig.(syscall.Signal); ok {
+			code = 128 + int(s)
+		}
+		exit(code)
+	}()
 }
 
 // isTerminal checks if stdin is a terminal
