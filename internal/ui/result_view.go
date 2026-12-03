@@ -3,8 +3,8 @@ package ui
 import (
 	"fmt"
 
-	"github.com/axonops/cqlai/pkg/config"
 	"github.com/axonops/cqlai/internal/router"
+	"github.com/axonops/cqlai/pkg/config"
 )
 
 // Drawing a result into the Results view.

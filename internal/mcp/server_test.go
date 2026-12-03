@@ -16,8 +16,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/axonops/cqlai/internal/ai"
-	"github.com/axonops/cqlai/pkg/config"
 	"github.com/axonops/cqlai/internal/policy"
+	"github.com/axonops/cqlai/pkg/config"
 )
 
 // These tests talk to the server with the official Go SDK's client, which is

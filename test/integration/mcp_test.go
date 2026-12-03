@@ -14,11 +14,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/axonops/cqlai/internal/ai"
-	"github.com/axonops/cqlai/pkg/config"
-	"github.com/axonops/cqlai/pkg/db"
 	mcpserver "github.com/axonops/cqlai/internal/mcp"
 	"github.com/axonops/cqlai/internal/policy"
 	"github.com/axonops/cqlai/internal/router"
+	"github.com/axonops/cqlai/pkg/config"
+	"github.com/axonops/cqlai/pkg/db"
 	"github.com/axonops/cqlai/pkg/session"
 )
 

@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/axonops/cqlai/pkg/db"
 	"github.com/axonops/cqlai/internal/logger"
+	"github.com/axonops/cqlai/pkg/db"
 )
 
 // SlidingWindowTable manages a sliding window of table data with memory limits

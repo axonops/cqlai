@@ -7,5 +7,9 @@
 // cluster and schema metadata with the Describe* methods and GetSchemaCache.
 // Close the session when done.
 //
+// NewSessionWithOptions starts from the same configuration as the cqlai
+// command (cqlai.json, cqlshrc and CQLAI_* environment variables, or
+// SessionOptions.ConfigFile) and applies the options on top of it.
+//
 // The API is not yet at v1: minor releases may still change it.
 package db

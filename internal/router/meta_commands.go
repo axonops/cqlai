@@ -10,10 +10,10 @@ import (
 	"strings"
 
 	gocql "github.com/apache/cassandra-gocql-driver/v2"
-	"github.com/axonops/cqlai/pkg/config"
-	"github.com/axonops/cqlai/pkg/db"
 	"github.com/axonops/cqlai/internal/logger"
 	"github.com/axonops/cqlai/internal/parquet"
+	"github.com/axonops/cqlai/pkg/config"
+	"github.com/axonops/cqlai/pkg/db"
 	"github.com/axonops/cqlai/pkg/session"
 )
 

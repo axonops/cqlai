@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/axonops/cqlai/internal/ai"
-	"github.com/axonops/cqlai/pkg/config"
 	"github.com/axonops/cqlai/internal/mcp"
+	"github.com/axonops/cqlai/pkg/config"
 )
 
 // A change the MCP client proposes is put in front of the user and never run

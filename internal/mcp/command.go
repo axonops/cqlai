@@ -9,10 +9,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/axonops/cqlai/pkg/config"
-	"github.com/axonops/cqlai/pkg/db"
 	"github.com/axonops/cqlai/internal/logger"
 	"github.com/axonops/cqlai/internal/policy"
+	"github.com/axonops/cqlai/pkg/config"
+	"github.com/axonops/cqlai/pkg/db"
 	"github.com/axonops/cqlai/pkg/session"
 )
 

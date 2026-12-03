@@ -7,8 +7,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/axonops/cqlai/pkg/config"
 	"github.com/axonops/cqlai/internal/validation"
+	"github.com/axonops/cqlai/pkg/config"
 )
 
 // Auditor writes one line for every tool call: what was asked, on which

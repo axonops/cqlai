@@ -6,8 +6,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/axonops/cqlai/pkg/db"
 	"github.com/axonops/cqlai/internal/logger"
+	"github.com/axonops/cqlai/pkg/db"
 )
 
 // FuzzyMatch represents a fuzzy search match result

@@ -6,11 +6,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/axonops/cqlai/internal/logger"
+	"github.com/axonops/cqlai/internal/validation"
 	"github.com/axonops/cqlai/pkg/config"
 	"github.com/axonops/cqlai/pkg/db"
-	"github.com/axonops/cqlai/internal/logger"
 	"github.com/axonops/cqlai/pkg/session"
-	"github.com/axonops/cqlai/internal/validation"
 )
 
 var metaHandler *MetaCommandHandler

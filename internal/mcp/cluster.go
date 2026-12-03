@@ -7,9 +7,9 @@ import (
 	"time"
 
 	"github.com/axonops/cqlai/internal/ai"
-	"github.com/axonops/cqlai/pkg/db"
 	"github.com/axonops/cqlai/internal/policy"
 	"github.com/axonops/cqlai/internal/router"
+	"github.com/axonops/cqlai/pkg/db"
 	"github.com/axonops/cqlai/pkg/session"
 )
 

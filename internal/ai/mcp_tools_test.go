@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/axonops/cqlai/internal/policy"
 	"github.com/axonops/cqlai/pkg/config"
 	"github.com/axonops/cqlai/pkg/db"
-	"github.com/axonops/cqlai/internal/policy"
 )
 
 func mcpPolicy(t *testing.T, mcp *config.MCPConfig) policy.Policy {

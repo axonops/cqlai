@@ -12,8 +12,8 @@ import (
 	"charm.land/lipgloss/v2"
 
 	"github.com/axonops/cqlai/internal/ai"
-	"github.com/axonops/cqlai/pkg/config"
 	"github.com/axonops/cqlai/internal/logger"
+	"github.com/axonops/cqlai/pkg/config"
 )
 
 // Reading a trace with help.

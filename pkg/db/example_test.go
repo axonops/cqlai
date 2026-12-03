@@ -27,7 +27,8 @@ func ExampleSession_QueryPage() {
 		PageSize:  100,
 	})
 	if err != nil {
-		log.Fatal(err)
+		log.Print(err)
+		return
 	}
 	for _, row := range page.Rows {
 		fmt.Println(row["release_version"])

@@ -3,8 +3,8 @@ package completion
 import (
 	"strings"
 
-	"github.com/axonops/cqlai/pkg/db"
 	"github.com/axonops/cqlai/internal/logger"
+	"github.com/axonops/cqlai/pkg/db"
 	"github.com/axonops/cqlai/pkg/session"
 )
 

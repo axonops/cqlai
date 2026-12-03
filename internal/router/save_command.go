@@ -10,9 +10,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/axonops/cqlai/pkg/db"
 	"github.com/axonops/cqlai/internal/logger"
 	"github.com/axonops/cqlai/internal/parquet"
+	"github.com/axonops/cqlai/pkg/db"
 )
 
 // SaveCommand represents a parsed SAVE command

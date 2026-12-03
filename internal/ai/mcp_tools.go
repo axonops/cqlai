@@ -11,9 +11,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/axonops/cqlai/pkg/db"
 	"github.com/axonops/cqlai/internal/policy"
 	"github.com/axonops/cqlai/internal/validation"
+	"github.com/axonops/cqlai/pkg/db"
 )
 
 // The tools only MCP clients are offered, and the one way every MCP call runs.

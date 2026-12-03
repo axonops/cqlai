@@ -42,7 +42,7 @@ func TestUnlikeNamesAreNotFound(t *testing.T) {
 		{"hyto", "keyspace_1"},
 		{"hyto", "metrics_index"},
 		{"hyto", "test"},
-		{"hyto", "heat"}, // with y as a vowel, both would be "ht"
+		{"hyto", "heat"},                      // with y as a vowel, both would be "ht"
 		{"ordrs", "coordinator_scan_latency"}, // its letters are in there, among nineteen others
 		{"orders", "customers"},
 		{"ht", "hat"},

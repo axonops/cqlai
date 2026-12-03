@@ -11,9 +11,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/axonops/cqlai/internal/router"
 	"github.com/axonops/cqlai/pkg/config"
 	"github.com/axonops/cqlai/pkg/db"
-	"github.com/axonops/cqlai/internal/router"
 	session2 "github.com/axonops/cqlai/pkg/session"
 )
 
