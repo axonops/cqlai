@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"sync"
 
-	"github.com/axonops/cqlai/internal/config"
+	"github.com/axonops/cqlai/pkg/config"
 )
 
 // validKeyspacePattern matches valid Cassandra keyspace names

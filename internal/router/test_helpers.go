@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/axonops/cqlai/internal/db"
+	"github.com/axonops/cqlai/pkg/db"
 )
 
 // MockDBSession wraps MockSession to provide a db.Session compatible type

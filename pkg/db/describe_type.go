@@ -3,7 +3,7 @@ package db
 import (
 	"fmt"
 
-	"github.com/axonops/cqlai/internal/session"
+	"github.com/axonops/cqlai/pkg/session"
 )
 
 // TypeInfo holds user-defined type information for manual describe

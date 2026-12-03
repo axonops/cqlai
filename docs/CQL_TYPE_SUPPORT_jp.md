@@ -2,12 +2,12 @@
 
 ## 概要
 
-cqlaiには、`internal/db/types.go`の`CQLTypeHandler`を通じてすべてのCassandra/CQLデータ型を処理するための包括的で標準化されたメカニズムが含まれています。
+cqlaiには、`pkg/db/types.go`の`CQLTypeHandler`を通じてすべてのCassandra/CQLデータ型を処理するための包括的で標準化されたメカニズムが含まれています。
 
 ## アーキテクチャ
 
 ### 型ハンドラー(`CQLTypeHandler`)
-`cqlai/internal/db/types.go`に配置
+`cqlai/pkg/db/types.go`に配置
 
 ```go
 type CQLTypeHandler struct {

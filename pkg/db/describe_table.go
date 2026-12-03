@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/axonops/cqlai/internal/session"
+	"github.com/axonops/cqlai/pkg/session"
 )
 
 // TableInfo holds table information for manual describe

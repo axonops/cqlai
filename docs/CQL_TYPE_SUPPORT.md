@@ -2,12 +2,12 @@
 
 ## Overview
 
-cqlai now includes a comprehensive, standardized mechanism for handling all Cassandra/CQL data types through the `CQLTypeHandler` in `internal/db/types.go`.
+cqlai now includes a comprehensive, standardized mechanism for handling all Cassandra/CQL data types through the `CQLTypeHandler` in `pkg/db/types.go`.
 
 ## Architecture
 
 ### Type Handler (`CQLTypeHandler`)
-Located in `cqlai/internal/db/types.go`
+Located in `cqlai/pkg/db/types.go`
 
 ```go
 type CQLTypeHandler struct {

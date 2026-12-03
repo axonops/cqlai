@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/axonops/cqlai/internal/ai"
-	"github.com/axonops/cqlai/internal/db"
+	"github.com/axonops/cqlai/pkg/db"
 )
 
 // AIHandler manages AI command processing

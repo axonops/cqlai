@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/axonops/cqlai/internal/config"
+	"github.com/axonops/cqlai/pkg/config"
 	"github.com/axonops/cqlai/internal/logger"
 )
 

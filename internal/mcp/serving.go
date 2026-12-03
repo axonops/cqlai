@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/axonops/cqlai/internal/config"
+	"github.com/axonops/cqlai/pkg/config"
 )
 
 // DefaultListen is where the terminal app serves MCP unless told otherwise:

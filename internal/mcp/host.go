@@ -20,9 +20,9 @@ import (
 	"time"
 
 	"github.com/axonops/cqlai/internal/ai"
-	"github.com/axonops/cqlai/internal/config"
+	"github.com/axonops/cqlai/pkg/config"
 	"github.com/axonops/cqlai/internal/policy"
-	"github.com/axonops/cqlai/internal/session"
+	"github.com/axonops/cqlai/pkg/session"
 )
 
 // Host is the MCP server inside the terminal app.

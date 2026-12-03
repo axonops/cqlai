@@ -7,10 +7,10 @@ import (
 	"time"
 
 	"github.com/axonops/cqlai/internal/ai"
-	"github.com/axonops/cqlai/internal/db"
+	"github.com/axonops/cqlai/pkg/db"
 	"github.com/axonops/cqlai/internal/policy"
 	"github.com/axonops/cqlai/internal/router"
-	"github.com/axonops/cqlai/internal/session"
+	"github.com/axonops/cqlai/pkg/session"
 )
 
 // cluster is the server's connection, made when it can be rather than before

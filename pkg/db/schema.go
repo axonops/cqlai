@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/axonops/cqlai/internal/logger"
-	"github.com/axonops/cqlai/internal/session"
+	"github.com/axonops/cqlai/pkg/session"
 )
 
 // TableSchema represents a table's schema information

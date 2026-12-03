@@ -5,11 +5,11 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/axonops/cqlai/internal/config"
-	"github.com/axonops/cqlai/internal/db"
+	"github.com/axonops/cqlai/pkg/config"
+	"github.com/axonops/cqlai/pkg/db"
 	"github.com/axonops/cqlai/internal/logger"
 	"github.com/axonops/cqlai/internal/router"
-	"github.com/axonops/cqlai/internal/session"
+	"github.com/axonops/cqlai/pkg/session"
 	"github.com/axonops/cqlai/internal/ui/completion"
 )
 

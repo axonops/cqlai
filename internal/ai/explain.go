@@ -10,7 +10,7 @@ import (
 	"github.com/openai/openai-go"
 	openaioption "github.com/openai/openai-go/option"
 
-	"github.com/axonops/cqlai/internal/config"
+	"github.com/axonops/cqlai/pkg/config"
 )
 
 // Asking the model to explain something, in plain words.

@@ -14,12 +14,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/axonops/cqlai/internal/ai"
-	"github.com/axonops/cqlai/internal/config"
-	"github.com/axonops/cqlai/internal/db"
+	"github.com/axonops/cqlai/pkg/config"
+	"github.com/axonops/cqlai/pkg/db"
 	mcpserver "github.com/axonops/cqlai/internal/mcp"
 	"github.com/axonops/cqlai/internal/policy"
 	"github.com/axonops/cqlai/internal/router"
-	"github.com/axonops/cqlai/internal/session"
+	"github.com/axonops/cqlai/pkg/session"
 )
 
 // The MCP server's tools against a real cluster: what a model is given, and

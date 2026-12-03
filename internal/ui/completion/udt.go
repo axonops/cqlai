@@ -3,7 +3,7 @@ package completion
 import (
 	"strings"
 
-	"github.com/axonops/cqlai/internal/db"
+	"github.com/axonops/cqlai/pkg/db"
 )
 
 // handleUDTFieldCompletion handles completion for UDT field access (column.field)

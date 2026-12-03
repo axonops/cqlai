@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/axonops/cqlai/internal/config"
-	"github.com/axonops/cqlai/internal/db"
+	"github.com/axonops/cqlai/pkg/config"
+	"github.com/axonops/cqlai/pkg/db"
 	"github.com/axonops/cqlai/internal/parquet"
 	"github.com/axonops/cqlai/internal/router"
-	"github.com/axonops/cqlai/internal/session"
+	"github.com/axonops/cqlai/pkg/session"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

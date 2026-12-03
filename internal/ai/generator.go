@@ -3,7 +3,7 @@ package ai
 import (
 	"fmt"
 
-	"github.com/axonops/cqlai/internal/db"
+	"github.com/axonops/cqlai/pkg/db"
 )
 
 // Global AI instance

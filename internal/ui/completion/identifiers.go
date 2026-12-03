@@ -3,7 +3,7 @@ package completion
 import (
 	"strings"
 
-	"github.com/axonops/cqlai/internal/db"
+	"github.com/axonops/cqlai/pkg/db"
 )
 
 // Names that need double quotes. CQL folds an unquoted name to lower case, so a

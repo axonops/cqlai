@@ -1,6 +1,6 @@
 package ai
 
-import "github.com/axonops/cqlai/internal/config"
+import "github.com/axonops/cqlai/pkg/config"
 
 // IsConfigured reports whether there is an AI provider that can actually answer.
 //

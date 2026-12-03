@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/axonops/cqlai/internal/db"
+	"github.com/axonops/cqlai/pkg/db"
 	"github.com/axonops/cqlai/internal/logger"
 	"github.com/lithammer/fuzzysearch/fuzzy"
 )

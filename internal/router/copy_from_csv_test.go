@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/axonops/cqlai/internal/config"
-	"github.com/axonops/cqlai/internal/db"
-	"github.com/axonops/cqlai/internal/session"
+	"github.com/axonops/cqlai/pkg/config"
+	"github.com/axonops/cqlai/pkg/db"
+	"github.com/axonops/cqlai/pkg/session"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

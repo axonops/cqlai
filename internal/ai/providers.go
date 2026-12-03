@@ -3,7 +3,7 @@ package ai
 import (
 	"context"
 
-	"github.com/axonops/cqlai/internal/config"
+	"github.com/axonops/cqlai/pkg/config"
 )
 
 // The providers cqlai can be pointed at, and everything that differs between

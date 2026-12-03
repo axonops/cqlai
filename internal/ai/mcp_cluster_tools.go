@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/axonops/cqlai/internal/db"
+	"github.com/axonops/cqlai/pkg/db"
 )
 
 // The MCP tools about the cluster rather than its data: how the nodes are

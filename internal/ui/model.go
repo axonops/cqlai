@@ -7,12 +7,12 @@ import (
 	"time"
 
 	"github.com/axonops/cqlai/internal/ai"
-	"github.com/axonops/cqlai/internal/config"
-	"github.com/axonops/cqlai/internal/db"
+	"github.com/axonops/cqlai/pkg/config"
+	"github.com/axonops/cqlai/pkg/db"
 	"github.com/axonops/cqlai/internal/logger"
 	"github.com/axonops/cqlai/internal/mcp"
 	"github.com/axonops/cqlai/internal/router"
-	"github.com/axonops/cqlai/internal/session"
+	"github.com/axonops/cqlai/pkg/session"
 	"github.com/axonops/cqlai/internal/ui/completion"
 
 	"charm.land/bubbles/v2/textinput"

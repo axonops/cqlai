@@ -3,7 +3,7 @@ package ui
 import (
 	"fmt"
 
-	"github.com/axonops/cqlai/internal/config"
+	"github.com/axonops/cqlai/pkg/config"
 	"github.com/axonops/cqlai/internal/router"
 )
 
