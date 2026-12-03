@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	gocql "github.com/apache/cassandra-gocql-driver/v2"
-	"github.com/axonops/cqlai/internal/session"
+	"github.com/axonops/cqlai/pkg/session"
 )
 
 // GetKeyspaceMetadata retrieves keyspace metadata using gocql's built-in API

@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/axonops/cqlai/internal/config"
+	"github.com/axonops/cqlai/pkg/config"
 )
 
 const (

@@ -16,8 +16,8 @@ import (
 
 	"github.com/cucumber/godog"
 
-	"github.com/axonops/cqlai/internal/db"
 	"github.com/axonops/cqlai/internal/vault"
+	"github.com/axonops/cqlai/pkg/db"
 )
 
 var vaultEnvNames = []string{

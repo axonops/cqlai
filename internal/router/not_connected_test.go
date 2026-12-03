@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/axonops/cqlai/internal/db"
+	"github.com/axonops/cqlai/pkg/db"
 )
 
 // TestTheShellCommandsSayWhenThereIsNoConnection rather than stopping cqlai:

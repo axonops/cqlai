@@ -5,7 +5,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 
-	"github.com/axonops/cqlai/internal/db"
+	"github.com/axonops/cqlai/pkg/db"
 )
 
 // The block at the top of a boxed table: the border, the column names, what

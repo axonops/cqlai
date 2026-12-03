@@ -3,7 +3,7 @@ package db
 import (
 	"testing"
 
-	"github.com/axonops/cqlai/internal/config"
+	"github.com/axonops/cqlai/pkg/config"
 )
 
 func TestPageSizeFromConfig(t *testing.T) {

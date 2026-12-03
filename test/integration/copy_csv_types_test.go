@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/axonops/cqlai/internal/db"
+	"github.com/axonops/cqlai/pkg/db"
 )
 
 // TestCSVRoundTripKeepsEveryType: COPY TO CSV and back through COPY FROM

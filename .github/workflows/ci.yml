@@ -6,6 +6,7 @@ on:
       - '.github/workflows/ci.yml'
       - 'cmd/**'
       - 'internal/**'
+      - 'pkg/**'
       - 'scripts/**'
       - 'test/**'
       - 'go.mod'

@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/axonops/cqlai/internal/ai"
-	"github.com/axonops/cqlai/internal/config"
+	"github.com/axonops/cqlai/pkg/config"
 )
 
 // prefModel is an open preferences window on a terminal with room for it,

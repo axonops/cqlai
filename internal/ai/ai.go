@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/axonops/cqlai/internal/db"
+	"github.com/axonops/cqlai/pkg/db"
 )
 
 // AI is the main orchestrator for AI features

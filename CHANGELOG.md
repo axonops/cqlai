@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Public Go API** (#268). The `db`, `session` and `config` packages moved from
+  `internal/` to `pkg/`, so other Go modules can import
+  `github.com/axonops/cqlai/pkg/db` to connect, run queries and read schema
+  metadata. Behaviour of the CLI is unchanged.
 - **OpenTelemetry tracing** (#265). `--otel`, `CQLAI_OTEL=true` (or `1`) or
   `"otel": {"enabled": true}` in `cqlai.json` sends a client span for every
   request CQLAI makes to Cassandra, to the OTLP collector named by the standard

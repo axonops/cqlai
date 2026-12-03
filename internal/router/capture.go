@@ -12,9 +12,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/axonops/cqlai/internal/db"
 	"github.com/axonops/cqlai/internal/logger"
 	"github.com/axonops/cqlai/internal/parquet"
+	"github.com/axonops/cqlai/pkg/db"
 )
 
 // captureFormats are the formats CAPTURE takes in front of a filename. Without

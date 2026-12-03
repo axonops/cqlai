@@ -5,9 +5,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/axonops/cqlai/internal/db"
 	"github.com/axonops/cqlai/internal/logger"
 	"github.com/axonops/cqlai/internal/parquet"
+	"github.com/axonops/cqlai/pkg/db"
 )
 
 // executeCopyToParquet executes COPY TO operation for Parquet format

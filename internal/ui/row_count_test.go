@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"charm.land/bubbles/v2/viewport"
-	"github.com/axonops/cqlai/internal/db"
+	"github.com/axonops/cqlai/pkg/db"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

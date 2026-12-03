@@ -6,8 +6,8 @@ import (
 	gocql "github.com/apache/cassandra-gocql-driver/v2"
 	"strings"
 
-	"github.com/axonops/cqlai/internal/db"
 	"github.com/axonops/cqlai/internal/ui"
+	"github.com/axonops/cqlai/pkg/db"
 )
 
 // handleStreamingResult handles streaming query results with automatic pagination

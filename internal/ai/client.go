@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/axonops/cqlai/internal/config"
 	"github.com/axonops/cqlai/internal/logger"
+	"github.com/axonops/cqlai/pkg/config"
 )
 
 // ConvertDBConfigToAIConfig resolves the configuration down to the four

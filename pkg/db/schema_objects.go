@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/axonops/cqlai/internal/session"
+	"github.com/axonops/cqlai/pkg/session"
 )
 
 // What a keyspace holds besides its tables, for the SCHEMA view's tree: its

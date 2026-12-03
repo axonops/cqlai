@@ -6,9 +6,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/axonops/cqlai/internal/db"
 	"github.com/axonops/cqlai/internal/logger"
 	"github.com/axonops/cqlai/internal/policy"
+	"github.com/axonops/cqlai/pkg/db"
 )
 
 // ToolRequest represents a JSON tool request from the AI

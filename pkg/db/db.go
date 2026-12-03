@@ -5,8 +5,6 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"fmt"
-	"io"
-	"log"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -15,10 +13,10 @@ import (
 	"time"
 
 	gocql "github.com/apache/cassandra-gocql-driver/v2"
-	"github.com/axonops/cqlai/internal/config"
 	"github.com/axonops/cqlai/internal/logger"
 	"github.com/axonops/cqlai/internal/telemetry"
 	"github.com/axonops/cqlai/internal/vault"
+	"github.com/axonops/cqlai/pkg/config"
 )
 
 // Session is a wrapper around the gocql.Session.
@@ -128,9 +126,6 @@ func (c *customLogger) Debug(msg string, fields ...gocql.LogField)   {}
 
 // NewSessionWithOptions creates a new Cassandra session with command-line overrides.
 func NewSessionWithOptions(options SessionOptions) (*Session, error) {
-	// Also redirect standard log output to discard
-	log.SetOutput(io.Discard)
-
 	// Load configuration
 	cfg, err := loadConfig(options.ConfigFile)
 	if err != nil {

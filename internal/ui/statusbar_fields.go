@@ -5,8 +5,8 @@ import (
 	"slices"
 
 	"charm.land/lipgloss/v2"
-	"github.com/axonops/cqlai/internal/config"
-	"github.com/axonops/cqlai/internal/db"
+	"github.com/axonops/cqlai/pkg/config"
+	"github.com/axonops/cqlai/pkg/db"
 )
 
 // Clickable settings on the status line.

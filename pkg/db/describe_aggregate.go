@@ -3,7 +3,7 @@ package db
 import (
 	"fmt"
 
-	"github.com/axonops/cqlai/internal/session"
+	"github.com/axonops/cqlai/pkg/session"
 )
 
 // AggregateInfo holds aggregate information for manual describe

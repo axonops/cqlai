@@ -3,7 +3,7 @@ package completion
 import (
 	"testing"
 
-	"github.com/axonops/cqlai/internal/db"
+	"github.com/axonops/cqlai/pkg/db"
 	"github.com/stretchr/testify/assert"
 )
 

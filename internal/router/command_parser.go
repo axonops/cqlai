@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/axonops/cqlai/internal/db"
-	"github.com/axonops/cqlai/internal/session"
+	"github.com/axonops/cqlai/pkg/db"
+	"github.com/axonops/cqlai/pkg/session"
 )
 
 // CommandParser handles parsing and routing of commands without ANTLR

@@ -5,8 +5,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/axonops/cqlai/internal/db"
 	"github.com/axonops/cqlai/internal/validation"
+	"github.com/axonops/cqlai/pkg/db"
 )
 
 // Abbreviation maps for compaction and compression strategies

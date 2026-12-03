@@ -6,10 +6,10 @@ import (
 	"testing"
 
 	"charm.land/bubbles/v2/viewport"
-	"github.com/axonops/cqlai/internal/config"
-	"github.com/axonops/cqlai/internal/db"
 	"github.com/axonops/cqlai/internal/router"
-	session2 "github.com/axonops/cqlai/internal/session"
+	"github.com/axonops/cqlai/pkg/config"
+	"github.com/axonops/cqlai/pkg/db"
+	session2 "github.com/axonops/cqlai/pkg/session"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

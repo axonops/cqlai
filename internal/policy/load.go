@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/axonops/cqlai/internal/config"
 	"github.com/axonops/cqlai/internal/validation"
+	"github.com/axonops/cqlai/pkg/config"
 )
 
 // The defaults for the limits, when nothing sets them.

@@ -6,8 +6,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/axonops/cqlai/internal/config"
 	"github.com/axonops/cqlai/internal/validation"
+	"github.com/axonops/cqlai/pkg/config"
 )
 
 // What the MCP server may do, in PREFERENCES and CONNECT.

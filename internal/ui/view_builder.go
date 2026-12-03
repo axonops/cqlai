@@ -6,8 +6,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/axonops/cqlai/internal/config"
 	"github.com/axonops/cqlai/internal/router"
+	"github.com/axonops/cqlai/pkg/config"
 )
 
 // newView wraps rendered content in the terminal state cqlai wants.

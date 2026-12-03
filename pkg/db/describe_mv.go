@@ -3,7 +3,7 @@ package db
 import (
 	"fmt"
 
-	"github.com/axonops/cqlai/internal/session"
+	"github.com/axonops/cqlai/pkg/session"
 )
 
 // MaterializedViewInfo holds materialized view information for manual describe

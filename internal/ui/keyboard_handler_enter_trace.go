@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/axonops/cqlai/internal/db"
+	"github.com/axonops/cqlai/pkg/db"
 )
 
 // captureTraceData captures trace data if tracing is enabled

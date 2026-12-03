@@ -6,8 +6,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/axonops/cqlai/internal/config"
 	"github.com/axonops/cqlai/internal/ui"
+	"github.com/axonops/cqlai/pkg/config"
 	"github.com/cucumber/godog"
 )
 

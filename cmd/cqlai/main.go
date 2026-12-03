@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"fmt"
+	"io"
+	"log"
 	"os"
 	"os/signal"
 	"strconv"
@@ -25,6 +27,8 @@ import (
 var Version = "dev"
 
 func main() {
+	// Dependencies that write to the standard logger would draw over the TUI.
+	log.SetOutput(io.Discard)
 	telemetry.SetServiceVersion(Version)
 
 	// `cqlai mcp` is a server on stdin and stdout, with flags of its own. It

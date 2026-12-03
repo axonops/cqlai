@@ -22,21 +22,21 @@ We implemented a comprehensive UDT support system that:
 
 ## Components
 
-### 1. Type Parser (`internal/db/type_parser.go`)
+### 1. Type Parser (`pkg/db/type_parser.go`)
 Parses CQL type strings like `frozen<address>` or `list<frozen<map<text, frozen<address>>>>` into structured type information.
 
-### 2. UDT Schema Loader (`internal/db/udt_schema.go`)
+### 2. UDT Schema Loader (`pkg/db/udt_schema.go`)
 - Loads UDT definitions from `system_schema.types`
 - Caches definitions for performance
 - Provides thread-safe access to UDT metadata
 
-### 3. Binary Decoder (`internal/db/udt_decoder.go`)
+### 3. Binary Decoder (`pkg/db/udt_decoder.go`)
 - Decodes Cassandra's binary protocol format
 - Handles all CQL native types
 - Recursively decodes nested structures
 - Properly handles null values and fields
 
-### 4. Raw Bytes Scanner (`internal/db/raw_bytes.go`)
+### 4. Raw Bytes Scanner (`pkg/db/raw_bytes.go`)
 - Custom type that implements `UnmarshalCQL`
 - Captures raw bytes from gocql instead of letting it decode
 - Essential for bypassing gocql's broken UDT decoding

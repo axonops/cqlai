@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/axonops/cqlai/internal/db"
+	"github.com/axonops/cqlai/pkg/db"
 )
 
 func TestSearchIndexManager_BuildIndex(t *testing.T) {

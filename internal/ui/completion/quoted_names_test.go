@@ -5,8 +5,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/axonops/cqlai/internal/config"
-	"github.com/axonops/cqlai/internal/session"
+	"github.com/axonops/cqlai/pkg/config"
+	"github.com/axonops/cqlai/pkg/session"
 )
 
 // Names that need double quotes (issue 257). CQL folds an unquoted name to

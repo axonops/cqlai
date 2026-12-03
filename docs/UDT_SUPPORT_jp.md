@@ -22,21 +22,21 @@ Apache Cassandra gocqlドライバーv2には基本的な制限があります: 
 
 ## コンポーネント
 
-### 1. 型パーサー(`internal/db/type_parser.go`)
+### 1. 型パーサー(`pkg/db/type_parser.go`)
 `frozen<address>`や`list<frozen<map<text, frozen<address>>>>`のようなCQL型文字列を構造化された型情報に解析します。
 
-### 2. UDTスキーマローダー(`internal/db/udt_schema.go`)
+### 2. UDTスキーマローダー(`pkg/db/udt_schema.go`)
 - `system_schema.types`からUDT定義をロード
 - パフォーマンスのために定義をキャッシュ
 - UDTメタデータへのスレッドセーフなアクセスを提供
 
-### 3. バイナリデコーダー(`internal/db/udt_decoder.go`)
+### 3. バイナリデコーダー(`pkg/db/udt_decoder.go`)
 - Cassandraのバイナリプロトコル形式をデコード
 - すべてのCQLネイティブ型を処理
 - ネストされた構造を再帰的にデコード
 - null値とフィールドを適切に処理
 
-### 4. 生バイトスキャナー(`internal/db/raw_bytes.go`)
+### 4. 生バイトスキャナー(`pkg/db/raw_bytes.go`)
 - `UnmarshalCQL`を実装するカスタム型
 - gocqlがデコードする代わりに生のバイトをキャプチャ
 - gocqlの壊れたUDTデコードをバイパスするために不可欠
