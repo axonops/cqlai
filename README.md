@@ -287,6 +287,7 @@ The path can also be set with `CQLAI_VAULT_PATH`, or as `vaultPath` in
 | `--execute <statement>` | `-e` | Execute CQL statement and exit |
 | `--file <file>` | `-f` | Execute CQL from file and exit |
 | `--format <format>` | | Output format: ascii, json, csv, table |
+| `--output <path>` | | Write batch output to a new file instead of stdout |
 | `--no-header` | | Don't output column headers (CSV) |
 | `--field-separator <sep>` | | Field separator for CSV (default: ,) |
 | `--page-size <n>` | | Rows per batch (default: 100) |

@@ -249,6 +249,7 @@ cqlaiは接続前にパスを一度読み取り、そのユーザー名とパス
 | `--execute <statement>` | `-e` | CQLステートメントを実行して終了 |
 | `--file <file>` | `-f` | ファイルからCQLを実行して終了 |
 | `--format <format>` | | 出力形式: ascii, json, csv, table |
+| `--output <path>` | | バッチ出力を標準出力ではなく新規ファイルに書き込む |
 | `--no-header` | | カラムヘッダーを出力しない(CSV) |
 | `--field-separator <sep>` | | CSVのフィールド区切り文字(デフォルト: ,) |
 | `--page-size <n>` | | バッチあたりの行数(デフォルト: 100) |
