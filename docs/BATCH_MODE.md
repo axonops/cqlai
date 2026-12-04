@@ -45,6 +45,14 @@ SELECT * FROM my_table;
 EOF
 ```
 
+### Write Batch Output to a File
+
+Use `--output` with `-e`, `-f`, or piped input. The file must not exist. Errors still go to stderr; a failed query can leave partial output in the new file.
+
+```bash
+cqlai -e "SELECT * FROM system.local;" --format csv --output local.csv
+```
+
 ## Output Formats
 
 Use the `--format` flag to specify the output format:
