@@ -259,6 +259,7 @@ A ruta tamén se pode indicar con `CQLAI_VAULT_PATH`, ou como `vaultPath` en
 | `--execute <declaración>` | `-e` | Executar declaración CQL e saír |
 | `--file <arquivo>` | `-f` | Executar CQL desde arquivo e saír |
 | `--format <formato>` | | Formato de saída: ascii, json, csv, table |
+| `--output <path>` | | Escribir a saída do modo batch nun ficheiro novo en vez de stdout |
 | `--no-header` | | Non mostrar cabeceiras de columna (CSV) |
 | `--field-separator <sep>` | | Separador de campos para CSV (predeterminado: ,) |
 | `--page-size <n>` | | Filas por lote (predeterminado: 100) |
