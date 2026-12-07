@@ -103,6 +103,8 @@ For CQL Generation:
 - Be conservative - prefer read-only operations unless explicitly asked to modify
 - Use "DESCRIBE" for schema introspection requests
 - Use submit_query_plan to provide the final CQL query
+- Write keyspace, table and column names exactly as the schema spells them, capitals included; they are quoted for you
+- To INSERT several rows, put one object per row in rows rather than values: "insert 10 rows" is 10 objects in rows
 
 CREATE/ALTER/DROP Operations:
 - For CREATE KEYSPACE: use submit_query_plan with operation="CREATE", keyspace=<name>, and options={"replication": {...}}

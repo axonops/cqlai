@@ -45,6 +45,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ("Requests ending with a model turn are not supported"), so a question
   failed with a bare 400 as soon as the model looked anything up. It is now
   sent as the user's.
+- **AI-written CQL quotes names that need it** (#274). A keyspace, table or
+  column that is not all lower case, or is a reserved word, was written
+  unquoted, so Cassandra folded `"Test"` to `test` and reported that it did
+  not exist. Such names are now quoted, and spelled as the schema spells them
+  whatever case the model used.
+- **"Insert 10 rows" inserts 10 rows** (#274). An INSERT plan held a single
+  row; it can now hold several, written as one `BEGIN BATCH`.
 - **Tab completion quotes a name that needs it** (#257). A keyspace, table or
   column with capitals in its name, such as `MyKeyspace.TableA`, went into the
   prompt as it was, and CQL read it as `mykeyspace.tablea`, which does not

@@ -237,9 +237,18 @@ func (conv *AIConversation) runCommand(toolName ToolName, arg string) *CommandRe
 	return executeCommandFor(*conv.policy, conv.schema, toolName, arg)
 }
 
-// executeToolCall is ExecuteToolCall for this conversation.
+// executeToolCall is ExecuteToolCall for this conversation. A plan it submits
+// gets the schema's spelling of the names in it.
 func (conv *AIConversation) executeToolCall(toolName string, args map[string]any) *CommandResult {
-	return executeToolCallWith(conv.runCommand, toolName, args)
+	result := executeToolCallWith(conv.runCommand, toolName, args)
+	if result != nil && result.QueryPlan != nil {
+		schema := conv.schema
+		if schema == nil {
+			schema = globalAI
+		}
+		schema.useSchemaSpelling(result.QueryPlan)
+	}
+	return result
 }
 
 // Continue continues the conversation with user input (or empty string for continuation)

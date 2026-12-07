@@ -80,3 +80,35 @@ Feature: Asking the AI assistant for CQL
     And the model will then write a "SELECT" on "shop.orders"
     When I ask "show me order 42"
     Then the request after the lookup ends on the user's turn
+
+  # Cassandra folds a name that is not quoted to lower case, so a keyspace
+  # created as "Test" has to be written in quotes, and in the schema's case
+  # whatever case the model wrote it in.
+  Scenario: A name the schema spells with capitals is quoted in the CQL
+    Given the connection's schema also has the table "Test.addresses"
+    And the model will write a "SELECT" on "test.addresses"
+    When I ask "show me address 42 in Test"
+    Then the answer is the CQL:
+      """
+      SELECT * FROM "Test".addresses WHERE id = 42;
+      """
+
+  Scenario: Every row asked for is inserted
+    Given the connection's schema also has the table "Test.addresses"
+    And the model will write an INSERT of 3 rows into "test.addresses"
+    When I ask "insert 3 random entries into Test.addresses"
+    Then the answer is the CQL:
+      """
+      BEGIN BATCH INSERT INTO "Test".addresses (id, total) VALUES (1, 10); INSERT INTO "Test".addresses (id, total) VALUES (2, 20); INSERT INTO "Test".addresses (id, total) VALUES (3, 30); APPLY BATCH;
+      """
+    And the answer changes data
+
+  # A name the schema does not have is not guessed at: it is written as the
+  # model gave it, quoted if it needs to be, and Cassandra reports it.
+  Scenario: A name the schema does not have is written as given
+    Given the model will write a "SELECT" on "Nowhere.orders"
+    When I ask "show me order 42 in Nowhere"
+    Then the answer is the CQL:
+      """
+      SELECT * FROM "Nowhere".orders WHERE id = 42;
+      """

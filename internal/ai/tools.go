@@ -307,7 +307,12 @@ func chatToolDefinitions() []ToolDefinition {
 				},
 				"values": map[string]any{
 					"type":        "object",
-					"description": "Values for INSERT or UPDATE operations",
+					"description": "Values for UPDATE, or for an INSERT of one row: column name to value",
+				},
+				"rows": map[string]any{
+					"type":        "array",
+					"description": "For an INSERT of several rows, instead of values: one object of column name to value per row",
+					"items":       map[string]any{"type": "object"},
 				},
 				"where": map[string]any{
 					"type":        "array",

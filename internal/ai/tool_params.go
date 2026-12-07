@@ -58,6 +58,7 @@ type SubmitQueryPlanParams struct {
 	Table          string            `json:"table,omitempty"`
 	Columns        []string          `json:"columns,omitempty"`
 	Values         map[string]any    `json:"values,omitempty"`
+	Rows           []map[string]any  `json:"rows,omitempty"`
 	Where          []WhereClause     `json:"where,omitempty"`
 	OrderBy        []OrderClause     `json:"order_by,omitempty"`
 	Limit          int               `json:"limit,omitempty"`
@@ -139,8 +140,16 @@ func (p SubmitQueryPlanParams) Validate() error {
 		if p.Table == "" {
 			return fmt.Errorf("table is required for INSERT operation")
 		}
-		if len(p.Values) == 0 {
-			return fmt.Errorf("values are required for INSERT operation")
+		switch {
+		case len(p.Values) == 0 && len(p.Rows) == 0:
+			return fmt.Errorf("values or rows are required for INSERT operation")
+		case len(p.Values) > 0 && len(p.Rows) > 0:
+			return fmt.Errorf("give one row in values or several in rows, not both")
+		}
+		for i, row := range p.Rows {
+			if len(row) == 0 {
+				return fmt.Errorf("row %d of rows has no values", i+1)
+			}
 		}
 	}
 
@@ -155,6 +164,7 @@ func (p SubmitQueryPlanParams) ToQueryPlan() *AIResult {
 		Table:          p.Table,
 		Columns:        p.Columns,
 		Values:         p.Values,
+		Rows:           p.Rows,
 		Where:          p.Where,
 		OrderBy:        p.OrderBy,
 		Limit:          p.Limit,

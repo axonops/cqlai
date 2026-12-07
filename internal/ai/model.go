@@ -106,16 +106,17 @@ type ConversationMessage struct {
 
 // AIResult represents a structured plan for CQL generation
 type AIResult struct {
-	Operation      string         `json:"operation"` // SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP
-	Keyspace       string         `json:"keyspace,omitempty"`
-	Table          string         `json:"table,omitempty"`
-	Columns        []string       `json:"columns,omitempty"`
-	Values         map[string]any `json:"values,omitempty"`
-	Where          []WhereClause  `json:"where,omitempty"`
-	GroupBy        []string       `json:"group_by,omitempty"` // GROUP BY columns (must be primary key columns in order)
-	OrderBy        []OrderClause  `json:"order_by,omitempty"`
-	Limit          int            `json:"limit,omitempty"`
-	AllowFiltering bool           `json:"allow_filtering,omitempty"`
+	Operation      string           `json:"operation"` // SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP
+	Keyspace       string           `json:"keyspace,omitempty"`
+	Table          string           `json:"table,omitempty"`
+	Columns        []string         `json:"columns,omitempty"`
+	Values         map[string]any   `json:"values,omitempty"`
+	Rows           []map[string]any `json:"rows,omitempty"` // INSERT of several rows, one map each
+	Where          []WhereClause    `json:"where,omitempty"`
+	GroupBy        []string         `json:"group_by,omitempty"` // GROUP BY columns (must be primary key columns in order)
+	OrderBy        []OrderClause    `json:"order_by,omitempty"`
+	Limit          int              `json:"limit,omitempty"`
+	AllowFiltering bool             `json:"allow_filtering,omitempty"`
 
 	// For DDL operations
 	Schema  map[string]string `json:"schema,omitempty"`  // Column definitions for CREATE TABLE

@@ -66,6 +66,31 @@ func (w *facadeWorld) theModelWillWrite(operation, qualified string) error {
 	return nil
 }
 
+func (w *facadeWorld) theSchemaAlsoHasTheTable(qualified string) error {
+	keyspace, table, ok := strings.Cut(qualified, ".")
+	if !ok {
+		return fmt.Errorf("%q is not keyspace.table", qualified)
+	}
+	w.first.tables[keyspace] = table
+	return nil
+}
+
+func (w *facadeWorld) theModelWillInsertRows(n int, qualified string) error {
+	keyspace, table, _ := strings.Cut(qualified, ".")
+	rows := make([]map[string]any, n)
+	for i := range rows {
+		rows[i] = map[string]any{"id": i + 1, "total": (i + 1) * 10}
+	}
+	w.first.model.callsTool("submit_query_plan", plan(map[string]any{
+		"operation": "INSERT", "keyspace": keyspace, "table": table, "rows": rows,
+	}))
+	return nil
+}
+
+func (w *facadeWorld) theAnswerIsTheCQLBelow(cql *godog.DocString) error {
+	return w.theAnswerIsTheCQL(strings.TrimSpace(cql.Content))
+}
+
 func (w *facadeWorld) theModelWillAskWhich(kind, options string) error {
 	w.first.model.callsTool("user_selection", map[string]any{"type": kind, "options": splitList(options)})
 	return nil
@@ -288,6 +313,9 @@ func initFacadeScenario(t *testing.T) func(*godog.ScenarioContext) {
 		ctx.Step(`^I reply "([^"]*)"$`, w.iReply)
 		ctx.Step(`^I reply "([^"]*)" to the conversation "([^"]*)"$`, w.iReplyTo)
 		ctx.Step(`^the answer is the CQL "([^"]*)"$`, w.theAnswerIsTheCQL)
+	ctx.Step(`^the answer is the CQL:$`, w.theAnswerIsTheCQLBelow)
+	ctx.Step(`^the connection's schema also has the table "([^"]*)"$`, w.theSchemaAlsoHasTheTable)
+	ctx.Step(`^the model will write an INSERT of (\d+) rows into "([^"]*)"$`, w.theModelWillInsertRows)
 		ctx.Step(`^the answer does not change data$`, w.theAnswerDoesNotChangeData)
 		ctx.Step(`^the answer changes data$`, w.theAnswerChangesData)
 		ctx.Step(`^nothing was sent to the model after it wrote the statement$`, w.nothingSentAfterTheStatement)
