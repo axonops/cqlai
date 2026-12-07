@@ -1,7 +1,21 @@
 name: CI
 
 on:
+  # Pull requests run here, forks included: a first-time contributor's run
+  # waits for a maintainer to approve it. Pushes run only for main, so a
+  # branch with an open pull request is not tested twice.
   push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ci.yml'
+      - 'cmd/**'
+      - 'internal/**'
+      - 'pkg/**'
+      - 'scripts/**'
+      - 'test/**'
+      - 'go.mod'
+      - 'go.sum'
+  pull_request:
     paths:
       - '.github/workflows/ci.yml'
       - 'cmd/**'
@@ -88,7 +102,8 @@ jobs:
       # the gosec built with Go 1.27 cannot read the standard library yet.
       - name: Upload golangci-lint results to GitHub Security tab
         uses: github/codeql-action/upload-sarif@v4
-        if: always() && hashFiles('golangci-lint.sarif') != ''
+        # A fork's pull request gets a read-only token, which cannot upload.
+        if: always() && hashFiles('golangci-lint.sarif') != '' && !github.event.pull_request.head.repo.fork
         with:
           sarif_file: 'golangci-lint.sarif'
           category: 'golangci-lint'
