@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -90,6 +91,7 @@ func main() {
 		execute               string
 		executeFile           string
 		format                string
+		output                string
 		noHeader              bool
 		fieldSep              string
 		pageSize              int
@@ -121,6 +123,7 @@ func main() {
 	pflag.StringVarP(&execute, "execute", "e", "", "Execute CQL statement and exit")
 	pflag.StringVarP(&executeFile, "file", "f", "", "Execute CQL from file and exit")
 	pflag.StringVar(&format, "format", "ascii", "Output format: ascii, json, csv, table")
+	pflag.StringVar(&output, "output", "", "Write batch output to a new file instead of stdout")
 	pflag.BoolVar(&noHeader, "no-header", false, "Don't output column headers (CSV format)")
 	pflag.StringVar(&fieldSep, "field-separator", ",", "Field separator for CSV output")
 	pflag.IntVar(&pageSize, "page-size", 100, "Pagination size for batch mode")
@@ -176,6 +179,13 @@ func main() {
 	if version {
 		fmt.Printf("cqlai version %s\n", Version)
 		exit(0)
+	}
+
+	// Batch mode also handles commands piped through stdin.
+	isBatchMode := execute != "" || executeFile != "" || !isTerminal()
+	if pflag.CommandLine.Changed("output") && (output == "" || !isBatchMode) {
+		fmt.Fprintln(os.Stderr, "Error: --output requires a file path and batch input (-e, -f or stdin)")
+		exit(1)
 	}
 
 	// Validate --format value
@@ -360,9 +370,6 @@ func main() {
 
 	startTelemetry(otelEnabled)
 
-	// Check if we're in batch mode
-	isBatchMode := execute != "" || executeFile != "" || !isTerminal()
-
 	if isBatchMode {
 		revokeOnSignal()
 
@@ -377,24 +384,20 @@ func main() {
 			ConnOptions: connOptions,
 		}
 
-		executor, err := batch.NewExecutor(batchOptions, os.Stdout)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
-			exit(1)
-		}
-		// Execute based on input source
-		if execute != "" { //nolint:gocritic // more readable as if
-			// Execute command from -e flag (with multi-statement support)
-			err = executor.ExecuteMulti(execute)
-		} else if executeFile != "" {
-			// Execute from file
-			err = executor.ExecuteFile(executeFile)
-		} else {
-			// Execute from stdin
-			err = executor.ExecuteStdin()
-		}
+		err := withBatchOutput(output, os.Stdout, func(writer io.Writer) error {
+			executor, err := batch.NewExecutor(batchOptions, writer)
+			if err != nil {
+				return err
+			}
+			defer func() { _ = executor.Close() }()
 
-		_ = executor.Close() // Error already handled in defer
+			if execute != "" { //nolint:gocritic // more readable as if
+				return executor.ExecuteMulti(execute)
+			} else if executeFile != "" {
+				return executor.ExecuteFile(executeFile)
+			}
+			return executor.ExecuteStdin()
+		})
 		vault.RevokeAll()
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
@@ -416,6 +419,44 @@ func main() {
 		}
 	}
 	exit(0)
+}
+
+// batchFileWriter keeps the first write failure. Some batch formatters stream
+// through fmt.Fprint and do not propagate write errors themselves.
+type batchFileWriter struct {
+	file io.Writer
+	err  error
+}
+
+func (w *batchFileWriter) Write(p []byte) (int, error) {
+	if w.err != nil {
+		return 0, w.err
+	}
+	n, err := w.file.Write(p)
+	if err == nil && n != len(p) {
+		err = io.ErrShortWrite
+	}
+	w.err = err
+	return n, err
+}
+
+func withBatchOutput(path string, stdout io.Writer, run func(io.Writer) error) error {
+	if path == "" {
+		return run(stdout)
+	}
+	// An export may include sensitive data. Create it for the current user,
+	// and never truncate an existing file (which might be the input script).
+	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return fmt.Errorf("open batch output: %w", err)
+	}
+	writer := &batchFileWriter{file: file}
+	runErr := run(writer)
+	closeErr := file.Close()
+	if writer.err != nil && !errors.Is(runErr, writer.err) {
+		runErr = errors.Join(runErr, writer.err)
+	}
+	return errors.Join(runErr, closeErr)
 }
 
 // startTelemetry starts OpenTelemetry tracing when the flag or CQLAI_OTEL asks

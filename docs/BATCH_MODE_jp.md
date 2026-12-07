@@ -45,6 +45,14 @@ SELECT * FROM my_table;
 EOF
 ```
 
+### バッチ出力をファイルに保存
+
+`-e`、`-f`、またはパイプ入力と一緒に `--output` を指定します。既存のファイルには書き込みません。エラーは標準エラー出力に表示され、クエリが失敗すると新規ファイルに出力の一部が残ることがあります。
+
+```bash
+cqlai -e "SELECT * FROM system.local;" --format csv --output local.csv
+```
+
 ## 出力形式
 
 `--format`フラグを使用して出力形式を指定:
