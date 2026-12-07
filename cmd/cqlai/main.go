@@ -446,7 +446,7 @@ func withBatchOutput(path string, stdout io.Writer, run func(io.Writer) error) e
 	}
 	// An export may include sensitive data. Create it for the current user,
 	// and never truncate an existing file (which might be the input script).
-	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600) //nolint:gosec // G304: the path is the user's own --output
 	if err != nil {
 		return fmt.Errorf("open batch output: %w", err)
 	}
