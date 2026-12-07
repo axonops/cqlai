@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Public AI API** (#273). `github.com/axonops/cqlai/pkg/ai` turns a question
+  into CQL for one connection: `ai.New(session, cfg)`, then `Ask`, and `Reply`
+  for clarifications. It returns the CQL and whether it changes data, and never
+  runs it. `ai.Providers()` lists providers and default models. Assistants on
+  different sessions do not share schema. Scenarios in `ai-facade.feature`.
 - **Public Go API** (#268). The `db`, `session` and `config` packages moved from
   `internal/` to `pkg/`, so other Go modules can import
   `github.com/axonops/cqlai/pkg/db` to connect, run queries and read schema

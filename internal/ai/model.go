@@ -1,9 +1,11 @@
 package ai
 
 import (
+	"sync"
 	"time"
 
 	"github.com/anthropics/anthropic-sdk-go"
+	"github.com/axonops/cqlai/internal/policy"
 	"github.com/axonops/cqlai/pkg/db"
 	"github.com/openai/openai-go"
 )
@@ -56,7 +58,18 @@ type AIConversation struct {
 	OriginalRequest string
 	SchemaContext   string
 	CreatedAt       time.Time
-	LastActivity    time.Time
+	LastActivity    time.Time // guarded by activityMu once the conversation is shared
+
+	activityMu sync.Mutex
+	// turnMu keeps a second turn of the conversation from running alongside
+	// one already in progress.
+	turnMu sync.Mutex
+
+	// schema and policy are what the conversation's tool calls answer from
+	// and under. A nil schema means the CHAT view's: globalAI under
+	// policy.Shell(), looked up when the tool is called.
+	schema *AI
+	policy *policy.Policy
 
 	// Conversation state
 	Messages     []ConversationMessage

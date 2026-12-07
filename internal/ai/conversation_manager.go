@@ -9,6 +9,7 @@ import (
 	"github.com/anthropics/anthropic-sdk-go"
 	anthropicoption "github.com/anthropics/anthropic-sdk-go/option"
 	"github.com/axonops/cqlai/internal/logger"
+	"github.com/axonops/cqlai/internal/policy"
 	"github.com/openai/openai-go"
 	openaioption "github.com/openai/openai-go/option"
 )
@@ -35,8 +36,12 @@ type ConversationManager struct {
 	conversations map[string]*AIConversation
 }
 
-var conversationManager = &ConversationManager{
-	conversations: make(map[string]*AIConversation),
+var conversationManager = NewConversationManager()
+
+// NewConversationManager is a manager of its own, for a caller that keeps its
+// conversations apart from the CHAT view's.
+func NewConversationManager() *ConversationManager {
+	return &ConversationManager{conversations: make(map[string]*AIConversation)}
 }
 
 // GetConversationManager returns the singleton conversation manager
@@ -44,8 +49,22 @@ func GetConversationManager() *ConversationManager {
 	return conversationManager
 }
 
-// StartConversation starts a new AI conversation
+// StartConversation starts a new AI conversation whose tool calls answer from
+// the CHAT view's schema cache under the shell's policy.
 func (cm *ConversationManager) StartConversation(provider, model, apiKey, baseURL, request, schemaContext string) (*AIConversation, error) {
+	return cm.start(nil, nil, provider, model, apiKey, baseURL, request, schemaContext)
+}
+
+// StartConversationFor starts a conversation whose tool calls answer from
+// schema under p, so that it never sees another session's schema.
+func (cm *ConversationManager) StartConversationFor(schema *AI, p policy.Policy, provider, model, apiKey, baseURL, request, schemaContext string) (*AIConversation, error) {
+	if schema == nil {
+		return nil, fmt.Errorf("a conversation needs a schema to answer from")
+	}
+	return cm.start(schema, &p, provider, model, apiKey, baseURL, request, schemaContext)
+}
+
+func (cm *ConversationManager) start(schema *AI, pol *policy.Policy, provider, model, apiKey, baseURL, request, schemaContext string) (*AIConversation, error) {
 	cm.mu.Lock()
 	defer cm.mu.Unlock()
 
@@ -67,6 +86,8 @@ func (cm *ConversationManager) StartConversation(provider, model, apiKey, baseUR
 		Messages:        []ConversationMessage{},
 		CurrentRound:    0,
 		MaxRounds:       10,
+		schema:          schema,
+		policy:          pol,
 	}
 
 	// Build the client for whichever API this provider speaks. Which one,
@@ -138,7 +159,7 @@ func (cm *ConversationManager) CleanupOldConversations(maxAge time.Duration) {
 
 	cutoff := time.Now().Add(-maxAge)
 	for id, conv := range cm.conversations {
-		if conv.LastActivity.Before(cutoff) {
+		if conv.lastActivity().Before(cutoff) {
 			delete(cm.conversations, id)
 			logger.DebugfToFile("ConversationManager", "Cleaned up old conversation %s", id)
 		}
@@ -152,7 +173,7 @@ func (cm *ConversationManager) cleanupLocked() {
 
 	// First pass: remove conversations older than maxAge
 	for id, conv := range cm.conversations {
-		if conv.LastActivity.Before(cutoff) {
+		if conv.lastActivity().Before(cutoff) {
 			delete(cm.conversations, id)
 			cleaned++
 			logger.DebugfToFile("ConversationManager", "Cleaned up old conversation %s", id)
@@ -166,9 +187,9 @@ func (cm *ConversationManager) cleanupLocked() {
 		first := true
 
 		for id, conv := range cm.conversations {
-			if first || conv.LastActivity.Before(oldestTime) {
+			if last := conv.lastActivity(); first || last.Before(oldestTime) {
 				oldestID = id
-				oldestTime = conv.LastActivity
+				oldestTime = last
 				first = false
 			}
 		}
@@ -187,9 +208,57 @@ func (cm *ConversationManager) cleanupLocked() {
 	}
 }
 
+func (conv *AIConversation) touch() {
+	conv.activityMu.Lock()
+	conv.LastActivity = time.Now()
+	conv.activityMu.Unlock()
+}
+
+func (conv *AIConversation) lastActivity() time.Time {
+	conv.activityMu.Lock()
+	defer conv.activityMu.Unlock()
+	return conv.LastActivity
+}
+
+// Turn is Continue for a conversation more than one caller can reach: a turn
+// started while another is in progress waits for it, or for ctx.
+func (conv *AIConversation) Turn(ctx context.Context, userInput string) (*AIResult, *InteractionRequest, error) {
+	locked := make(chan struct{})
+	go func() {
+		conv.turnMu.Lock()
+		close(locked)
+	}()
+	select {
+	case <-locked:
+	case <-ctx.Done():
+		// The lock is still taken when the turn ahead finishes; give it back.
+		go func() {
+			<-locked
+			conv.turnMu.Unlock()
+		}()
+		return nil, nil, ctx.Err()
+	}
+	defer conv.turnMu.Unlock()
+	return conv.Continue(ctx, userInput)
+}
+
+// runCommand runs a tool against the conversation's own schema and policy, or
+// the CHAT view's when it has none.
+func (conv *AIConversation) runCommand(toolName ToolName, arg string) *CommandResult {
+	if conv.schema == nil || conv.policy == nil {
+		return ExecuteCommand(toolName, arg)
+	}
+	return executeCommandFor(*conv.policy, conv.schema, toolName, arg)
+}
+
+// executeToolCall is ExecuteToolCall for this conversation.
+func (conv *AIConversation) executeToolCall(toolName string, args map[string]any) *CommandResult {
+	return executeToolCallWith(conv.runCommand, toolName, args)
+}
+
 // Continue continues the conversation with user input (or empty string for continuation)
 func (conv *AIConversation) Continue(ctx context.Context, userInput string) (*AIResult, *InteractionRequest, error) {
-	conv.LastActivity = time.Now()
+	conv.touch()
 	conv.CurrentRound++
 
 	if conv.CurrentRound > conv.MaxRounds {

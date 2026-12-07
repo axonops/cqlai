@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/axonops/cqlai/internal/validation"
 	"github.com/axonops/cqlai/pkg/config"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -545,5 +546,20 @@ func TestASecretSettingDoesNotComeBack(t *testing.T) {
 	} {
 		_, err := p.Check(cql)
 		assert.Error(t, err, cql)
+	}
+}
+
+func TestReadOnlyPermitsOnlyReads(t *testing.T) {
+	p := ReadOnly()
+	for _, c := range validation.Commands {
+		if got := p.Permits(c.Name); got != (c.Kind == validation.KindRead) {
+			t.Errorf("Permits(%s) = %v", c.Name, got)
+		}
+	}
+	if !p.Visible("shop") || !p.Visible("system") {
+		t.Error("ReadOnly should see what Shell sees")
+	}
+	if p.Visible("system_auth") {
+		t.Error("system_auth is never visible")
 	}
 }

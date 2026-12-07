@@ -186,11 +186,11 @@ func executeCommandFor(p policy.Policy, a *AI, toolName ToolName, arg string) *C
 	case ToolFuzzySearch:
 		logger.DebugfToFile("CommandProcessor", "Executing fuzzy search for: %s", arg)
 
-		if a.resolver != nil {
+		if resolver := a.currentResolver(); resolver != nil {
 			// More than ten are asked for, so ten are left once the hidden
 			// ones are taken out.
 			var candidates []TableCandidate
-			for _, c := range a.resolver.FindTablesWithFuzzy(arg, 50) {
+			for _, c := range resolver.FindTablesWithFuzzy(arg, 50) {
 				if p.VisibleTable(c.Keyspace, c.Table) && len(candidates) < 10 {
 					candidates = append(candidates, c)
 				}
@@ -409,7 +409,7 @@ func (a *AI) refreshIfChanged() {
 		logger.DebugfToFile("CommandProcessor", "Schema refresh failed: %v", err)
 		return
 	}
-	a.resolver = NewResolver(a.cache)
+	a.setResolver(NewResolver(a.cache))
 	a.schemaVersion = version
 }
 

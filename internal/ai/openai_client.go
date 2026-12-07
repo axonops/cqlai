@@ -181,7 +181,7 @@ func (conv *AIConversation) continueOpenAI(ctx context.Context, userInput string
 			}
 
 			// Execute the tool
-			result := ExecuteToolCall(toolCall.Function.Name, args)
+			result := conv.executeToolCall(toolCall.Function.Name, args)
 
 			// Check if this is a submit_query_plan tool and it succeeded
 			if toolCall.Function.Name == ToolSubmitQueryPlan.String() && result.Success && result.QueryPlan != nil {
@@ -256,7 +256,7 @@ func (conv *AIConversation) continueOpenAI(ctx context.Context, userInput string
 	if cmd, arg, found := ParseCommand(responseText); found {
 		logger.DebugfToFile("AIConversation", "[%s] Executing command: %s with arg: %s", conv.ID, cmd, arg)
 
-		result := ExecuteCommand(cmd, arg)
+		result := conv.runCommand(cmd, arg)
 
 		// Check if user interaction is needed
 		if result.NeedsUserSelection {
