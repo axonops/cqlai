@@ -96,6 +96,12 @@ type ConversationMessage struct {
 	// answer: the models think before they answer, and showing it is the
 	// difference between a pause and something to read while it works.
 	Reasoning bool
+
+	// ToolResult marks what a tool returned, recorded as the assistant's but
+	// sent to the provider as the user's: Gemini refuses a request that ends
+	// on the model's turn ("Requests ending with a model turn are not
+	// supported"), and a tool result is the last thing before the next one.
+	ToolResult bool
 }
 
 // AIResult represents a structured plan for CQL generation

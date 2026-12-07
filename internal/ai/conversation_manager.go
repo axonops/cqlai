@@ -3,15 +3,12 @@ package ai
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"sync"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go"
-	anthropicoption "github.com/anthropics/anthropic-sdk-go/option"
 	"github.com/axonops/cqlai/internal/logger"
 	"github.com/axonops/cqlai/internal/policy"
-	"github.com/openai/openai-go"
-	openaioption "github.com/openai/openai-go/option"
 )
 
 const (
@@ -52,19 +49,19 @@ func GetConversationManager() *ConversationManager {
 // StartConversation starts a new AI conversation whose tool calls answer from
 // the CHAT view's schema cache under the shell's policy.
 func (cm *ConversationManager) StartConversation(provider, model, apiKey, baseURL, request, schemaContext string) (*AIConversation, error) {
-	return cm.start(nil, nil, provider, model, apiKey, baseURL, request, schemaContext)
+	return cm.start(nil, nil, nil, provider, model, apiKey, baseURL, request, schemaContext)
 }
 
 // StartConversationFor starts a conversation whose tool calls answer from
 // schema under p, so that it never sees another session's schema.
-func (cm *ConversationManager) StartConversationFor(schema *AI, p policy.Policy, provider, model, apiKey, baseURL, request, schemaContext string) (*AIConversation, error) {
+func (cm *ConversationManager) StartConversationFor(schema *AI, p policy.Policy, httpClient *http.Client, provider, model, apiKey, baseURL, request, schemaContext string) (*AIConversation, error) {
 	if schema == nil {
 		return nil, fmt.Errorf("a conversation needs a schema to answer from")
 	}
-	return cm.start(schema, &p, provider, model, apiKey, baseURL, request, schemaContext)
+	return cm.start(schema, &p, httpClient, provider, model, apiKey, baseURL, request, schemaContext)
 }
 
-func (cm *ConversationManager) start(schema *AI, pol *policy.Policy, provider, model, apiKey, baseURL, request, schemaContext string) (*AIConversation, error) {
+func (cm *ConversationManager) start(schema *AI, pol *policy.Policy, httpClient *http.Client, provider, model, apiKey, baseURL, request, schemaContext string) (*AIConversation, error) {
 	cm.mu.Lock()
 	defer cm.mu.Unlock()
 
@@ -103,19 +100,8 @@ func (cm *ConversationManager) start(schema *AI, pol *policy.Policy, provider, m
 	}
 	conv.BaseURL = url
 
-	switch p.speaks {
-	case anthropicAPI:
-		client := anthropic.NewClient(anthropicoption.WithAPIKey(apiKey))
-		conv.anthropicClient = &client
-	case openAIAPI:
-		client := openai.NewClient(
-			openaioption.WithAPIKey(apiKey),
-			openaioption.WithBaseURL(url),
-		)
-		conv.openaiClient = &client
-	case noAPI:
-		return nil, fmt.Errorf(ErrInvalidProvider, provider)
-	}
+	client := newProviderClient(p.speaks, apiKey, url, httpClient)
+	conv.anthropicClient, conv.openaiClient = client.anthropic, client.openai
 
 	// Store the conversation
 	cm.conversations[conv.ID] = conv

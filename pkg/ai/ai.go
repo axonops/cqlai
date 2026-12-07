@@ -75,6 +75,26 @@ func IsConfigured(cfg *config.AIConfig) bool {
 	return false
 }
 
+// Check asks the provider cfg names for one short answer, without tools, to
+// find out whether it accepts the key and the model before anything is asked
+// of it. A refusal is a *ProviderError: see ErrAuth and ErrModelNotFound.
+func Check(ctx context.Context, cfg *config.AIConfig) error {
+	if !IsConfigured(cfg) {
+		return ErrNotConfigured
+	}
+	return publicError(internalai.CheckProvider(ctx, internalai.ConvertDBConfigToAIConfig(cfg)))
+}
+
+// ListModels is every model the provider cfg names offers, by the ID to put
+// in the configuration, sorted. The configuration needs no model for this.
+func ListModels(ctx context.Context, cfg *config.AIConfig) ([]string, error) {
+	if !IsConfigured(cfg) {
+		return nil, ErrNotConfigured
+	}
+	models, err := internalai.ListProviderModels(ctx, internalai.ConvertDBConfigToAIConfig(cfg))
+	return models, publicError(err)
+}
+
 // Ask starts a conversation with a question.
 //
 // The answer is CQL, an explanation, or a clarification the model needs
@@ -85,7 +105,7 @@ func (a *Assistant) Ask(ctx context.Context, question string) (*Answer, error) {
 	}
 
 	conv, err := a.convs.StartConversationFor(
-		a.schema, a.policy,
+		a.schema, a.policy, a.settings.HTTPClient,
 		a.settings.Provider, a.settings.Model, a.settings.APIKey, a.settings.URL,
 		question, a.schema.SchemaContextFor(a.policy, schemaContextTables),
 	)
@@ -126,7 +146,7 @@ func (a *Assistant) turn(ctx context.Context, conv *internalai.AIConversation, i
 		return interactionAnswer(conv.ID, interaction), nil
 	}
 	if err != nil {
-		return nil, fmt.Errorf("ai: %w", err)
+		return nil, publicError(err)
 	}
 	if plan == nil {
 		return nil, errors.New("ai: the model returned nothing")

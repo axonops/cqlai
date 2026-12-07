@@ -147,7 +147,7 @@ func (conv *AIConversation) continueAnthropic(ctx context.Context, userInput str
 		})
 	})
 	if err != nil {
-		return nil, nil, fmt.Errorf("anthropic API error: %v", err)
+		return nil, nil, fmt.Errorf("anthropic API error: %w", providerFailure(ctx, conv.Provider, conv.Model, conv.APIKey, err))
 	}
 
 	// Check if the response contains tool uses

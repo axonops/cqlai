@@ -212,6 +212,56 @@ func (w *facadeWorld) theReplyFails() error {
 	return nil
 }
 
+func (w *facadeWorld) theProviderWillRefuse(status int, reason string) error {
+	w.first.model.fails(status, geminiError(status, "REFUSED", reason))
+	return nil
+}
+
+func (w *facadeWorld) theQuestionFailsWith(status int, reason string) error {
+	var failure *ProviderError
+	if !errors.As(w.err, &failure) {
+		return fmt.Errorf("got %v, want a *ProviderError", w.err)
+	}
+	if failure.Status != status || failure.Message != reason {
+		return fmt.Errorf("got %d %q, want %d %q", failure.Status, failure.Message, status, reason)
+	}
+	return nil
+}
+
+var failureKinds = map[string]error{
+	"the key is refused":   ErrAuth,
+	"the model is unknown": ErrModelNotFound,
+	"too many requests":    ErrRateLimited,
+}
+
+func (w *facadeWorld) theFailureIsOfTheKind(kind string) error {
+	want, ok := failureKinds[kind]
+	if !ok {
+		return fmt.Errorf("no kind %q", kind)
+	}
+	for name, other := range failureKinds {
+		if is := errors.Is(w.err, other); is != (other == want) {
+			return fmt.Errorf("errors.Is(err, %s) is %v for %v", name, is, w.err)
+		}
+	}
+	return nil
+}
+
+func (w *facadeWorld) theModelWillLookUpTheKeyspaces() error {
+	w.first.model.callsTool("list_keyspaces", map[string]any{})
+	return nil
+}
+
+func (w *facadeWorld) theRequestAfterTheLookupEndsOnTheUsersTurn() error {
+	if w.err != nil {
+		return w.err
+	}
+	if got := w.first.model.lastRole(1); got != "user" {
+		return fmt.Errorf("it ends on a %q message", got)
+	}
+	return nil
+}
+
 func splitList(s string) []string {
 	var out []string
 	for _, part := range strings.Split(s, ",") {
@@ -248,6 +298,11 @@ func initFacadeScenario(t *testing.T) func(*godog.ScenarioContext) {
 		ctx.Step(`^I build an assistant for the provider "([^"]*)" with no key or URL$`, w.iBuildForProvider)
 		ctx.Step(`^building fails because no provider is configured$`, w.buildingFailsNotConfigured)
 		ctx.Step(`^the reply fails$`, w.theReplyFails)
+		ctx.Step(`^the provider will refuse with status (\d+) and the reason "([^"]*)"$`, w.theProviderWillRefuse)
+		ctx.Step(`^the question fails with status (\d+) and the reason "([^"]*)"$`, w.theQuestionFailsWith)
+		ctx.Step(`^the failure is of the kind "([^"]*)"$`, w.theFailureIsOfTheKind)
+		ctx.Step(`^the model will look up the keyspaces first$`, w.theModelWillLookUpTheKeyspaces)
+		ctx.Step(`^the request after the lookup ends on the user's turn$`, w.theRequestAfterTheLookupEndsOnTheUsersTurn)
 	}
 }
 

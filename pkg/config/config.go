@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -142,6 +143,11 @@ type AIConfig struct {
 	Gemini     *AIProviderConfig `json:"gemini,omitempty"`
 	Ollama     *AIProviderConfig `json:"ollama,omitempty"`
 	OpenRouter *AIProviderConfig `json:"openrouter,omitempty"`
+
+	// HTTPClient, when set, carries every request to the provider, so that a
+	// proxy or a CA bundle the caller has set up applies to them. It is never
+	// read from or written to cqlai.json.
+	HTTPClient *http.Client `json:"-"`
 }
 
 // AIProviderConfig holds provider-specific configuration

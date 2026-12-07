@@ -28,8 +28,16 @@ type fakeModel struct {
 	arrived chan struct{}
 
 	mu       sync.Mutex
-	replies  []string // response bodies, in order
-	requests []string // the text of every message of each request
+	replies  []fakeReply
+	requests []string   // the text of every message of each request
+	roles    [][]string // the role of every message of each request
+	models   []string   // what GET /models lists
+}
+
+// fakeReply is one response: a status and a body.
+type fakeReply struct {
+	status int
+	body   string
 }
 
 func newFakeModel(t *testing.T) *fakeModel {
@@ -62,15 +70,22 @@ func (m *fakeModel) serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if strings.HasSuffix(r.URL.Path, "/models") {
+		m.listModels(w)
+		return
+	}
 	body, _ := io.ReadAll(r.Body)
 	var req struct {
 		Messages []struct {
+			Role    string          `json:"role"`
 			Content json.RawMessage `json:"content"`
 		} `json:"messages"`
 	}
 	_ = json.Unmarshal(body, &req)
 	var text strings.Builder
+	var roles []string
 	for _, msg := range req.Messages {
+		roles = append(roles, msg.Role)
 		var s string
 		if json.Unmarshal(msg.Content, &s) == nil {
 			text.WriteString(s)
@@ -82,6 +97,7 @@ func (m *fakeModel) serve(w http.ResponseWriter, r *http.Request) {
 
 	m.mu.Lock()
 	m.requests = append(m.requests, text.String())
+	m.roles = append(m.roles, roles)
 	if len(m.replies) == 0 {
 		m.mu.Unlock()
 		// 400 rather than 500, which the client would retry.
@@ -93,7 +109,37 @@ func (m *fakeModel) serve(w http.ResponseWriter, r *http.Request) {
 	m.mu.Unlock()
 
 	w.Header().Set("Content-Type", "application/json")
-	_, _ = io.WriteString(w, reply)
+	w.WriteHeader(reply.status)
+	_, _ = io.WriteString(w, reply.body)
+}
+
+func (m *fakeModel) listModels(w http.ResponseWriter) {
+	m.mu.Lock()
+	data := make([]map[string]any, 0, len(m.models))
+	for _, id := range m.models {
+		data = append(data, map[string]any{"id": id, "object": "model", "created": 0, "owned_by": "test"})
+	}
+	m.mu.Unlock()
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(map[string]any{"object": "list", "data": data})
+}
+
+// fails queues a refusal with the status and body given.
+func (m *fakeModel) fails(status int, body string) *fakeModel {
+	m.mu.Lock()
+	m.replies = append(m.replies, fakeReply{status: status, body: body})
+	m.mu.Unlock()
+	return m
+}
+
+// lastRole is the role of the last message of the nth request, from 0.
+func (m *fakeModel) lastRole(n int) string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if n >= len(m.roles) || len(m.roles[n]) == 0 {
+		return ""
+	}
+	return m.roles[n][len(m.roles[n])-1]
 }
 
 // callsTool queues a reply that calls a tool.
@@ -132,7 +178,7 @@ func (m *fakeModel) queue(message map[string]any, finish string) {
 		}},
 	})
 	m.mu.Lock()
-	m.replies = append(m.replies, string(body))
+	m.replies = append(m.replies, fakeReply{status: http.StatusOK, body: string(body)})
 	m.mu.Unlock()
 }
 

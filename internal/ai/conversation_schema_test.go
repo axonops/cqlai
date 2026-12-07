@@ -35,7 +35,7 @@ func TestAConversationAnswersFromItsOwnSchema(t *testing.T) {
 	}
 
 	cm := NewConversationManager()
-	bound, err := cm.StartConversationFor(own, policy.ReadOnly(), "ollama", "m", "", "http://127.0.0.1:1", "q", "")
+	bound, err := cm.StartConversationFor(own, policy.ReadOnly(), nil, "ollama", "m", "", "http://127.0.0.1:1", "q", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,7 +56,7 @@ func TestAConversationAnswersFromItsOwnSchema(t *testing.T) {
 		}
 	}
 
-	if _, err := cm.StartConversationFor(nil, policy.ReadOnly(), "ollama", "m", "", "", "q", ""); err == nil {
+	if _, err := cm.StartConversationFor(nil, policy.ReadOnly(), nil, "ollama", "m", "", "", "q", ""); err == nil {
 		t.Error("a conversation with no schema was started")
 	}
 	if _, err := GetConversationManager().GetConversation(bound.ID); err == nil {

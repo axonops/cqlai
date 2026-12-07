@@ -13,7 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   into CQL for one connection: `ai.New(session, cfg)`, then `Ask`, and `Reply`
   for clarifications. It returns the CQL and whether it changes data, and never
   runs it. `ai.Providers()` lists providers and default models. Assistants on
-  different sessions do not share schema. Scenarios in `ai-facade.feature`.
+  different sessions do not share schema. A refusal is an `*ai.ProviderError`
+  with the HTTP status and the provider's own reason, with the key removed;
+  `errors.Is` sorts it into `ErrAuth`, `ErrModelNotFound`, `ErrRateLimited` or
+  `ErrUnreachable`. `ai.Check` tests a key and model, `ai.ListModels` lists a
+  provider's models, and `AIConfig.HTTPClient` carries every provider request.
+  Scenarios in `ai-facade.feature`.
 - **Public Go API** (#268). The `db`, `session` and `config` packages moved from
   `internal/` to `pkg/`, so other Go modules can import
   `github.com/axonops/cqlai/pkg/db` to connect, run queries and read schema
@@ -35,6 +40,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Gemini answers after a tool call** (#273). A tool's result was sent as
+  the model's own turn, and Gemini refuses a request that ends on one
+  ("Requests ending with a model turn are not supported"), so a question
+  failed with a bare 400 as soon as the model looked anything up. It is now
+  sent as the user's.
 - **Tab completion quotes a name that needs it** (#257). A keyspace, table or
   column with capitals in its name, such as `MyKeyspace.TableA`, went into the
   prompt as it was, and CQL read it as `mykeyspace.tablea`, which does not

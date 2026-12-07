@@ -3,6 +3,7 @@ package ai
 import (
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"strings"
 
 	"github.com/axonops/cqlai/internal/logger"
@@ -26,6 +27,8 @@ func ConvertDBConfigToAIConfig(dbConfig *config.AIConfig) *AIConfig {
 		APIKey:   dbConfig.APIKey,
 		Model:    dbConfig.Model,
 		URL:      dbConfig.URL,
+
+		HTTPClient: dbConfig.HTTPClient,
 	}
 	if settings.Provider == "" {
 		settings.Provider = string(ProviderMock)
@@ -67,6 +70,9 @@ type AIConfig struct {
 	APIKey   string
 	Model    string // Optional model override
 	URL      string // For providers that support custom URLs (Ollama, OpenRouter)
+
+	// HTTPClient, when set, carries every request to the provider.
+	HTTPClient *http.Client
 }
 
 // extractJSON attempts to extract JSON from a text response

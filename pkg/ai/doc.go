@@ -29,6 +29,12 @@
 //		// Safe to run answer.CQL without asking.
 //	}
 //
+// A provider's refusal is a *ProviderError carrying the HTTP status and the
+// provider's own reason. errors.Is sorts it into ErrAuth, ErrModelNotFound,
+// ErrRateLimited or ErrUnreachable. Check tries a configuration before it is
+// saved, ListModels fills a choice of models, and config.AIConfig.HTTPClient,
+// when set, carries every request to the provider, for a proxy or a CA bundle.
+//
 // The model looks the schema up through tools while it works. Those tools
 // answer from the assistant's own cache and see every keyspace but
 // system_auth; nothing they do reads rows or changes anything.

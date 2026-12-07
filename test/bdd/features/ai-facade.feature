@@ -60,3 +60,23 @@ Feature: Asking the AI assistant for CQL
   Scenario: A reply to a conversation the assistant never started is refused
     When I reply "orders" to the conversation "no-such-conversation"
     Then the reply fails
+
+  # A 429 is retried, with backoff, before it is reported, so it is left to
+  # the unit tests of how refusals are sorted rather than waited for here.
+  Scenario Outline: A provider's refusal comes back with its reason and its kind
+    Given the provider will refuse with status <status> and the reason "<reason>"
+    When I ask "show me order 42"
+    Then the question fails with status <status> and the reason "<reason>"
+    And the failure is of the kind "<kind>"
+
+    Examples:
+      | status | reason                      | kind                 |
+      | 400    | Please pass a valid API key | the key is refused   |
+      | 401    | invalid x-api-key           | the key is refused   |
+      | 404    | models/test-model not found | the model is unknown |
+
+  Scenario: A tool's result does not leave the next request on the model's turn
+    Given the model will look up the keyspaces first
+    And the model will then write a "SELECT" on "shop.orders"
+    When I ask "show me order 42"
+    Then the request after the lookup ends on the user's turn
