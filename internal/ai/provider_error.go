@@ -57,6 +57,30 @@ const (
 // any key, and one such as "x" would be cut out of every word holding it.
 const minRedacted = 8
 
+// retryable reports whether a provider refused with a status worth asking
+// again for: too many requests, or a server or gateway failure. It reads the
+// status the SDK parsed, not the error's text, which holds the URL and with it
+// a port that may happen to read as one of those statuses.
+func retryable(err error) bool {
+	var status int
+	var openaiErr *openai.Error
+	var anthropicErr *anthropic.Error
+	switch {
+	case errors.As(err, &openaiErr):
+		status = openaiErr.StatusCode
+	case errors.As(err, &anthropicErr):
+		status = anthropicErr.StatusCode
+	default:
+		return false
+	}
+	switch status {
+	case http.StatusTooManyRequests, http.StatusInternalServerError, http.StatusBadGateway,
+		http.StatusServiceUnavailable, http.StatusGatewayTimeout:
+		return true
+	}
+	return false
+}
+
 // providerFailure turns an error from a provider's SDK into a ProviderError,
 // keeping the reason the provider gave. An error once ctx is done, and errors
 // that did not come from a provider, are returned as they are. ctx is the

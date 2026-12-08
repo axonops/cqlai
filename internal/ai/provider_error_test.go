@@ -9,6 +9,9 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+
+	"github.com/anthropics/anthropic-sdk-go"
+	"github.com/openai/openai-go"
 )
 
 func TestProviderMessage(t *testing.T) {
@@ -110,5 +113,38 @@ func TestAnErrorBodyIsReadOnlyInPart(t *testing.T) {
 	res := &http.Response{Body: io.NopCloser(strings.NewReader(strings.Repeat("x", maxBody*2)))}
 	if got := len(responseBody(res)); got != maxBody {
 		t.Errorf("read %d bytes, want %d", got, maxBody)
+	}
+}
+
+func TestRetryableReadsTheStatusNotTheText(t *testing.T) {
+	// The URL in the text names a port that reads as 502.
+	at := func(err error) error { return fmt.Errorf("POST http://127.0.0.1:50299/v1/chat/completions: %w", err) }
+	for _, tc := range []struct {
+		name string
+		err  error
+		want bool
+	}{
+		{"an OpenAI 400", at(&openai.Error{StatusCode: http.StatusBadRequest}), false},
+		{"an Anthropic 401", at(&anthropic.Error{StatusCode: http.StatusUnauthorized}), false},
+		{"an OpenAI 429", at(&openai.Error{StatusCode: http.StatusTooManyRequests}), true},
+		{"an Anthropic 503", at(&anthropic.Error{StatusCode: http.StatusServiceUnavailable}), true},
+		{"not from a provider", errors.New("HTTP 500 rate_limit"), false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := retryable(tc.err); got != tc.want {
+				t.Errorf("retryable(%v) = %v, want %v", tc.err, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestARefusalIsAskedOnce(t *testing.T) {
+	calls := 0
+	_, err := retryWithBackoffOpenAI(context.Background(), 3, func(context.Context) (any, error) {
+		calls++
+		return nil, fmt.Errorf("POST http://127.0.0.1:42900/v1/chat/completions: %w", &openai.Error{StatusCode: http.StatusBadRequest})
+	})
+	if err == nil || calls != 1 {
+		t.Fatalf("got %d calls and %v, want 1 call and the refusal", calls, err)
 	}
 }
