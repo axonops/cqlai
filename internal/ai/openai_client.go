@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/axonops/cqlai/internal/logger"
@@ -27,14 +26,7 @@ func retryWithBackoffOpenAI[T any](ctx context.Context, maxRetries int, fn func(
 
 		lastErr = err
 
-		// Check if error is retryable (rate limit or server error)
-		errStr := err.Error()
-		isRateLimit := strings.Contains(errStr, "429") || strings.Contains(errStr, "rate_limit")
-		isServerError := strings.Contains(errStr, "500") || strings.Contains(errStr, "502") ||
-			strings.Contains(errStr, "503") || strings.Contains(errStr, "504")
-
-		if !isRateLimit && !isServerError {
-			// Not a retryable error
+		if !retryable(err) {
 			return result, err
 		}
 
