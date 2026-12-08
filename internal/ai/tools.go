@@ -9,8 +9,17 @@ import (
 // Note: System prompts have been moved to prompts.go
 // Use SystemPrompt from that file for all AI interactions
 
-// ExecuteToolCallTyped executes a tool with typed parameters
+// commandRunner runs a schema tool: against the CHAT view's schema, or a
+// conversation's own.
+type commandRunner func(ToolName, string) *CommandResult
+
+// ExecuteToolCallTyped executes a tool with typed parameters against the CHAT
+// view's schema.
 func ExecuteToolCallTyped(toolName ToolName, params ToolParams) *CommandResult {
+	return executeToolCallTypedWith(ExecuteCommand, toolName, params)
+}
+
+func executeToolCallTypedWith(run commandRunner, toolName ToolName, params ToolParams) *CommandResult {
 	// Validate parameters
 	if err := params.Validate(); err != nil {
 		return &CommandResult{
@@ -22,18 +31,18 @@ func ExecuteToolCallTyped(toolName ToolName, params ToolParams) *CommandResult {
 	switch toolName {
 	case ToolFuzzySearch:
 		p := params.(FuzzySearchParams)
-		return ExecuteCommand(ToolFuzzySearch, p.Query)
+		return run(ToolFuzzySearch, p.Query)
 
 	case ToolGetSchema:
 		p := params.(GetSchemaParams)
-		return ExecuteCommand(ToolGetSchema, fmt.Sprintf("%s.%s", p.Keyspace, p.Table))
+		return run(ToolGetSchema, fmt.Sprintf("%s.%s", p.Keyspace, p.Table))
 
 	case ToolListKeyspaces:
-		return ExecuteCommand(ToolListKeyspaces, "")
+		return run(ToolListKeyspaces, "")
 
 	case ToolListTables:
 		p := params.(ListTablesParams)
-		return ExecuteCommand(ToolListTables, p.Keyspace)
+		return run(ToolListTables, p.Keyspace)
 
 	case ToolUserSelection:
 		p := params.(UserSelectionParams)
@@ -92,6 +101,10 @@ func ExecuteToolCallTyped(toolName ToolName, params ToolParams) *CommandResult {
 //
 // Deprecated: Use ExecuteToolCallTyped with proper typed parameters instead.
 func ExecuteToolCall(toolName string, args map[string]any) *CommandResult {
+	return executeToolCallWith(ExecuteCommand, toolName, args)
+}
+
+func executeToolCallWith(run commandRunner, toolName string, args map[string]any) *CommandResult {
 	// Convert string to ToolName
 	// The CHAT view's planner runs its own tools only; the MCP ones go
 	// through CallMCPTool and its policy.
@@ -110,7 +123,7 @@ func ExecuteToolCall(toolName string, args map[string]any) *CommandResult {
 		}
 	}
 
-	return ExecuteToolCallTyped(tool, params)
+	return executeToolCallTypedWith(run, tool, params)
 }
 
 // ToolDefinition represents a common tool definition structure
@@ -294,7 +307,12 @@ func chatToolDefinitions() []ToolDefinition {
 				},
 				"values": map[string]any{
 					"type":        "object",
-					"description": "Values for INSERT or UPDATE operations",
+					"description": "Values for UPDATE, or for an INSERT of one row: column name to value",
+				},
+				"rows": map[string]any{
+					"type":        "array",
+					"description": "For an INSERT of several rows, instead of values: one object of column name to value per row",
+					"items":       map[string]any{"type": "object"},
 				},
 				"where": map[string]any{
 					"type":        "array",

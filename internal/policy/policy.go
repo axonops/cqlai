@@ -95,6 +95,20 @@ func Shell() Policy {
 	}
 }
 
+// ReadOnly sees what Shell sees but permits only the commands that read. It is
+// for callers that are handed statements to show rather than to run, such as
+// the pkg/ai facade.
+func ReadOnly() Policy {
+	p := Shell()
+	p.permit = map[string]bool{}
+	for _, c := range validation.Commands {
+		if c.Kind == validation.KindRead {
+			p.permit[c.Name] = true
+		}
+	}
+	return p
+}
+
 // Permits reports whether a command may run.
 func (p Policy) Permits(command string) bool {
 	return p.permit[strings.ToUpper(command)]

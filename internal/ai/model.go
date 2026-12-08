@@ -1,9 +1,11 @@
 package ai
 
 import (
+	"sync"
 	"time"
 
 	"github.com/anthropics/anthropic-sdk-go"
+	"github.com/axonops/cqlai/internal/policy"
 	"github.com/axonops/cqlai/pkg/db"
 	"github.com/openai/openai-go"
 )
@@ -56,7 +58,18 @@ type AIConversation struct {
 	OriginalRequest string
 	SchemaContext   string
 	CreatedAt       time.Time
-	LastActivity    time.Time
+	LastActivity    time.Time // guarded by activityMu once the conversation is shared
+
+	activityMu sync.Mutex
+	// turnMu keeps a second turn of the conversation from running alongside
+	// one already in progress.
+	turnMu sync.Mutex
+
+	// schema and policy are what the conversation's tool calls answer from
+	// and under. A nil schema means the CHAT view's: globalAI under
+	// policy.Shell(), looked up when the tool is called.
+	schema *AI
+	policy *policy.Policy
 
 	// Conversation state
 	Messages     []ConversationMessage
@@ -83,20 +96,27 @@ type ConversationMessage struct {
 	// answer: the models think before they answer, and showing it is the
 	// difference between a pause and something to read while it works.
 	Reasoning bool
+
+	// ToolResult marks what a tool returned, recorded as the assistant's but
+	// sent to the provider as the user's: Gemini refuses a request that ends
+	// on the model's turn ("Requests ending with a model turn are not
+	// supported"), and a tool result is the last thing before the next one.
+	ToolResult bool
 }
 
 // AIResult represents a structured plan for CQL generation
 type AIResult struct {
-	Operation      string         `json:"operation"` // SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP
-	Keyspace       string         `json:"keyspace,omitempty"`
-	Table          string         `json:"table,omitempty"`
-	Columns        []string       `json:"columns,omitempty"`
-	Values         map[string]any `json:"values,omitempty"`
-	Where          []WhereClause  `json:"where,omitempty"`
-	GroupBy        []string       `json:"group_by,omitempty"` // GROUP BY columns (must be primary key columns in order)
-	OrderBy        []OrderClause  `json:"order_by,omitempty"`
-	Limit          int            `json:"limit,omitempty"`
-	AllowFiltering bool           `json:"allow_filtering,omitempty"`
+	Operation      string           `json:"operation"` // SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP
+	Keyspace       string           `json:"keyspace,omitempty"`
+	Table          string           `json:"table,omitempty"`
+	Columns        []string         `json:"columns,omitempty"`
+	Values         map[string]any   `json:"values,omitempty"`
+	Rows           []map[string]any `json:"rows,omitempty"` // INSERT of several rows, one map each
+	Where          []WhereClause    `json:"where,omitempty"`
+	GroupBy        []string         `json:"group_by,omitempty"` // GROUP BY columns (must be primary key columns in order)
+	OrderBy        []OrderClause    `json:"order_by,omitempty"`
+	Limit          int              `json:"limit,omitempty"`
+	AllowFiltering bool             `json:"allow_filtering,omitempty"`
 
 	// For DDL operations
 	Schema  map[string]string `json:"schema,omitempty"`  // Column definitions for CREATE TABLE

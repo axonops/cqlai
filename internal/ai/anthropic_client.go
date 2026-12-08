@@ -147,7 +147,7 @@ func (conv *AIConversation) continueAnthropic(ctx context.Context, userInput str
 		})
 	})
 	if err != nil {
-		return nil, nil, fmt.Errorf("anthropic API error: %v", err)
+		return nil, nil, fmt.Errorf("anthropic API error: %w", providerFailure(ctx, conv.Provider, conv.Model, conv.APIKey, err))
 	}
 
 	// Check if the response contains tool uses
@@ -184,7 +184,7 @@ func (conv *AIConversation) continueAnthropic(ctx context.Context, userInput str
 			}
 
 			// Execute the tool
-			result := ExecuteToolCall(content.Name, inputMap)
+			result := conv.executeToolCall(content.Name, inputMap)
 
 			// Check for special cases
 			if content.Name == ToolSubmitQueryPlan.String() && result.Success && result.QueryPlan != nil {
@@ -312,7 +312,7 @@ func (conv *AIConversation) continueAnthropic(ctx context.Context, userInput str
 	if cmd, arg, found := ParseCommand(responseText); found {
 		logger.DebugfToFile("AIConversation", "[%s] Executing command: %s with arg: %s", conv.ID, cmd, arg)
 
-		result := ExecuteCommand(cmd, arg)
+		result := conv.runCommand(cmd, arg)
 
 		// Check if user interaction is needed
 		if result.NeedsUserSelection {

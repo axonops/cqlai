@@ -13,9 +13,9 @@
 2. **PRs cannot be merged until the `bdd-tests` CI job is green.** The check is
    a required status on `main`.
 3. Feature files live under `test/bdd/features/`. Step definitions live under
-   `test/bdd/steps/` (or in-package under `internal/<pkg>/` when the function
+   `test/bdd/steps/` (or in-package under `internal/<pkg>/` or `pkg/<pkg>/` when the function
    under test is unexported — see `internal/router/copy_options_bdd_test.go`).
-4. Run locally: `go test -v -count=1 -run BDD ./test/bdd/... ./internal/router/...`
+4. Run locally: `go test -v -count=1 -run BDD ./test/bdd/... ./internal/router/... ./pkg/ai/...`
 5. CI publishes every run's BDD artifacts (Gherkin output, JUnit, coverage) as
    GitHub Actions workflow artifacts on the `bdd-tests` job.
 
@@ -201,7 +201,7 @@ Step rules:
 Pure (no Cassandra needed):
 
 ```bash
-go test -v -count=1 -run BDD ./test/bdd/... ./internal/router/...
+go test -v -count=1 -run BDD ./test/bdd/... ./internal/router/... ./pkg/ai/...
 ```
 
 Single feature:
@@ -272,7 +272,7 @@ open report.html
 - [ ] Added or updated `.feature` file(s): <path>
 - [ ] Scenarios cover happy path AND at least one invalid / edge case
 - [ ] Step definitions added or updated: <path>
-- [ ] `go test -v -count=1 -run BDD ./test/bdd/... ./internal/router/...` passes locally
+- [ ] `go test -v -count=1 -run BDD ./test/bdd/... ./internal/router/... ./pkg/ai/...` passes locally
 - [ ] CI `bdd-tests` job is green
 - [ ] CHANGELOG entry mentions the new scenario(s)
 - [ ] (If CQL-affecting) integration suite green on every Cassandra matrix version

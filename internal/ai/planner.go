@@ -3,6 +3,7 @@ package ai
 import (
 	"encoding/json"
 	"fmt"
+	"sort"
 	"strings"
 )
 
@@ -65,16 +66,12 @@ func renderSelect(plan *AIResult) (string, error) {
 	if len(plan.Columns) == 0 {
 		sb.WriteString("*")
 	} else {
-		sb.WriteString(strings.Join(plan.Columns, ", "))
+		sb.WriteString(strings.Join(quoteColumns(plan.Columns), ", "))
 	}
 
 	// FROM clause
 	sb.WriteString(" FROM ")
-	if plan.Keyspace != "" {
-		fmt.Fprintf(&sb, "%s.%s", plan.Keyspace, plan.Table)
-	} else {
-		sb.WriteString(plan.Table)
-	}
+	sb.WriteString(qualifiedName(plan.Keyspace, plan.Table))
 
 	// WHERE clause
 	if len(plan.Where) > 0 {
@@ -89,7 +86,7 @@ func renderSelect(plan *AIResult) (string, error) {
 	// GROUP BY clause
 	if len(plan.GroupBy) > 0 {
 		sb.WriteString(" GROUP BY ")
-		sb.WriteString(strings.Join(plan.GroupBy, ", "))
+		sb.WriteString(strings.Join(quoteColumns(plan.GroupBy), ", "))
 	}
 
 	// ORDER BY clause
@@ -97,7 +94,7 @@ func renderSelect(plan *AIResult) (string, error) {
 		sb.WriteString(" ORDER BY ")
 		orderClauses := make([]string, 0, len(plan.OrderBy))
 		for _, o := range plan.OrderBy {
-			orderClauses = append(orderClauses, fmt.Sprintf("%s %s", o.Column, o.Order))
+			orderClauses = append(orderClauses, fmt.Sprintf("%s %s", quoteColumn(o.Column), o.Order))
 		}
 		sb.WriteString(strings.Join(orderClauses, ", "))
 	}
@@ -116,52 +113,56 @@ func renderSelect(plan *AIResult) (string, error) {
 	return sb.String(), nil
 }
 
+// renderInsert writes one INSERT for each row, in a BATCH when there are
+// several.
 func renderInsert(plan *AIResult) (string, error) {
-	if len(plan.Values) == 0 {
+	rows := plan.Rows
+	if len(plan.Values) > 0 {
+		rows = append([]map[string]any{plan.Values}, rows...)
+	}
+	if len(rows) == 0 {
 		return "", fmt.Errorf("no values to insert")
 	}
 
-	var sb strings.Builder
-	sb.WriteString("INSERT INTO ")
-
-	if plan.Keyspace != "" {
-		fmt.Fprintf(&sb, "%s.%s", plan.Keyspace, plan.Table)
-	} else {
-		sb.WriteString(plan.Table)
+	table := qualifiedName(plan.Keyspace, plan.Table)
+	inserts := make([]string, 0, len(rows))
+	for i, row := range rows {
+		if len(row) == 0 {
+			return "", fmt.Errorf("row %d has no values to insert", i+1)
+		}
+		names := make([]string, 0, len(row))
+		for col := range row {
+			names = append(names, col)
+		}
+		sort.Strings(names)
+		columns := make([]string, len(names))
+		values := make([]string, len(names))
+		for j, col := range names {
+			columns[j] = quoteName(col)
+			values[j] = formatValue(row[col])
+		}
+		inserts = append(inserts, fmt.Sprintf("INSERT INTO %s (%s) VALUES (%s);",
+			table, strings.Join(columns, ", "), strings.Join(values, ", ")))
 	}
 
-	// Column names
-	columns := make([]string, 0, len(plan.Values))
-	values := make([]string, 0, len(plan.Values))
-
-	for col, val := range plan.Values {
-		columns = append(columns, col)
-		values = append(values, formatValue(val))
+	if len(inserts) == 1 {
+		return inserts[0], nil
 	}
-
-	fmt.Fprintf(&sb, " (%s) VALUES (%s);",
-		strings.Join(columns, ", "),
-		strings.Join(values, ", "))
-
-	return sb.String(), nil
+	return "BEGIN BATCH " + strings.Join(inserts, " ") + " APPLY BATCH;", nil
 }
 
 func renderUpdate(plan *AIResult) (string, error) {
 	var sb strings.Builder
 	sb.WriteString("UPDATE ")
 
-	if plan.Keyspace != "" {
-		fmt.Fprintf(&sb, "%s.%s", plan.Keyspace, plan.Table)
-	} else {
-		sb.WriteString(plan.Table)
-	}
+	sb.WriteString(qualifiedName(plan.Keyspace, plan.Table))
 
 	// SET clause
 	if len(plan.Values) > 0 {
 		sb.WriteString(" SET ")
 		setClauses := make([]string, 0, len(plan.Values))
 		for col, val := range plan.Values {
-			setClauses = append(setClauses, fmt.Sprintf("%s = %s", col, formatValue(val)))
+			setClauses = append(setClauses, fmt.Sprintf("%s = %s", quoteName(col), formatValue(val)))
 		}
 		sb.WriteString(strings.Join(setClauses, ", "))
 	}
@@ -188,16 +189,12 @@ func renderDelete(plan *AIResult) (string, error) {
 
 	// Optional column specification
 	if len(plan.Columns) > 0 {
-		sb.WriteString(strings.Join(plan.Columns, ", "))
+		sb.WriteString(strings.Join(quoteColumns(plan.Columns), ", "))
 		sb.WriteString(" ")
 	}
 
 	sb.WriteString("FROM ")
-	if plan.Keyspace != "" {
-		fmt.Fprintf(&sb, "%s.%s", plan.Keyspace, plan.Table)
-	} else {
-		sb.WriteString(plan.Table)
-	}
+	sb.WriteString(qualifiedName(plan.Keyspace, plan.Table))
 
 	// WHERE clause (required for DELETE)
 	if len(plan.Where) == 0 {
@@ -220,7 +217,7 @@ func renderCreate(plan *AIResult) (string, error) {
 
 	// Handle CREATE KEYSPACE
 	if plan.Table == "" && plan.Keyspace != "" {
-		fmt.Fprintf(&sb, "CREATE KEYSPACE %s", plan.Keyspace)
+		fmt.Fprintf(&sb, "CREATE KEYSPACE %s", quoteName(plan.Keyspace))
 
 		// Add WITH REPLICATION clause if options are provided
 		if plan.Options != nil {
@@ -246,16 +243,15 @@ func renderCreate(plan *AIResult) (string, error) {
 
 	sb.WriteString("CREATE TABLE ")
 
-	if plan.Keyspace != "" {
-		fmt.Fprintf(&sb, "%s.%s", plan.Keyspace, plan.Table)
-	} else {
-		sb.WriteString(plan.Table)
-	}
+	sb.WriteString(qualifiedName(plan.Keyspace, plan.Table))
 
 	if len(plan.Schema) > 0 {
 		sb.WriteString(" (")
 		cols := make([]string, 0, len(plan.Schema))
 		for name, typ := range plan.Schema {
+			if !strings.EqualFold(name, "PRIMARY KEY") {
+				name = quoteName(name)
+			}
 			cols = append(cols, fmt.Sprintf("%s %s", name, typ))
 		}
 		sb.WriteString(strings.Join(cols, ", "))
@@ -272,13 +268,9 @@ func renderDrop(plan *AIResult) (string, error) {
 
 	if plan.Table != "" {
 		sb.WriteString("TABLE ")
-		if plan.Keyspace != "" {
-			fmt.Fprintf(&sb, "%s.%s", plan.Keyspace, plan.Table)
-		} else {
-			sb.WriteString(plan.Table)
-		}
+		sb.WriteString(qualifiedName(plan.Keyspace, plan.Table))
 	} else if plan.Keyspace != "" {
-		fmt.Fprintf(&sb, "KEYSPACE %s", plan.Keyspace)
+		fmt.Fprintf(&sb, "KEYSPACE %s", quoteName(plan.Keyspace))
 	}
 
 	sb.WriteString(";")
@@ -304,13 +296,9 @@ func renderDescribe(plan *AIResult) (string, error) {
 	default:
 		// Describing a specific table or keyspace
 		if plan.Table != "" {
-			if plan.Keyspace != "" {
-				fmt.Fprintf(&sb, "TABLE %s.%s", plan.Keyspace, plan.Table)
-			} else {
-				fmt.Fprintf(&sb, "TABLE %s", plan.Table)
-			}
+			sb.WriteString("TABLE " + qualifiedName(plan.Keyspace, plan.Table))
 		} else if plan.Keyspace != "" {
-			fmt.Fprintf(&sb, "KEYSPACE %s", plan.Keyspace)
+			fmt.Fprintf(&sb, "KEYSPACE %s", quoteName(plan.Keyspace))
 		}
 	}
 
@@ -319,7 +307,7 @@ func renderDescribe(plan *AIResult) (string, error) {
 }
 
 func renderWhereClause(w WhereClause) string {
-	return fmt.Sprintf("%s %s %s", w.Column, w.Operator, formatValue(w.Value))
+	return fmt.Sprintf("%s %s %s", quoteColumn(w.Column), w.Operator, formatValue(w.Value))
 }
 
 func formatValue(v any) string {

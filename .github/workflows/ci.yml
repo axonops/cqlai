@@ -158,9 +158,9 @@ jobs:
         run: |
           # Pure in-process godog scenarios — no Cassandra required.
           # Covers test/bdd/steps (validation, splitter, save, ai, ssl-flags)
-          # plus internal/router (COPY options, in-package so it can see
-          # unexported helpers).
-          go test -v -count=1 -run BDD ./test/bdd/... ./internal/router/...
+          # plus internal/router (COPY options) and pkg/ai (the AI facade),
+          # in-package so they can see unexported helpers.
+          go test -v -count=1 -run BDD ./test/bdd/... ./internal/router/... ./pkg/ai/...
 
   parquet-tests:
     name: Parquet Tests

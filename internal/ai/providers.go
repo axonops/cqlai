@@ -53,6 +53,9 @@ const (
 type provider struct {
 	name Provider
 
+	// display is the name to show a person.
+	display string
+
 	// section is the provider's own block in cqlai.json, which overrides the
 	// general apiKey/model/url above it. nil where a provider has no block.
 	section func(*config.AIConfig) *config.AIProviderConfig
@@ -83,6 +86,7 @@ func providerTable() []provider {
 	return []provider{
 		{
 			name:      ProviderOpenAI,
+			display:   "OpenAI",
 			section:   func(c *config.AIConfig) *config.AIProviderConfig { return c.OpenAI },
 			field:     "OpenAI",
 			model:     DefaultOpenAIModel,
@@ -93,6 +97,7 @@ func providerTable() []provider {
 		},
 		{
 			name:    ProviderAnthropic,
+			display: "Anthropic",
 			section: func(c *config.AIConfig) *config.AIProviderConfig { return c.Anthropic },
 			field:   "Anthropic",
 			model:   DefaultAnthropicModel,
@@ -109,6 +114,7 @@ func providerTable() []provider {
 			// completions with the same tool calls as the rest, so being
 			// reachable costs it a URL.
 			name:      ProviderGemini,
+			display:   "Google Gemini",
 			section:   func(c *config.AIConfig) *config.AIProviderConfig { return c.Gemini },
 			field:     "Gemini",
 			model:     DefaultGeminiModel,
@@ -119,6 +125,7 @@ func providerTable() []provider {
 		},
 		{
 			name:      ProviderOllama,
+			display:   "Ollama",
 			section:   func(c *config.AIConfig) *config.AIProviderConfig { return c.Ollama },
 			field:     "Ollama",
 			model:     DefaultOllamaModel,
@@ -129,6 +136,7 @@ func providerTable() []provider {
 		},
 		{
 			name:      ProviderOpenRouter,
+			display:   "OpenRouter",
 			section:   func(c *config.AIConfig) *config.AIProviderConfig { return c.OpenRouter },
 			field:     "OpenRouter",
 			model:     DefaultOpenRouterModel,
@@ -141,9 +149,10 @@ func providerTable() []provider {
 			// Mock answers nothing and needs nothing. It is how the AI
 			// features are turned off on purpose, as opposed to left
 			// unconfigured.
-			name:   ProviderMock,
-			speaks: noAPI,
-			needs:  needsNothing,
+			name:    ProviderMock,
+			display: "Mock",
+			speaks:  noAPI,
+			needs:   needsNothing,
 		},
 	}
 }
@@ -199,4 +208,35 @@ func ProviderBlocks() []ProviderBlock {
 		blocks = append(blocks, ProviderBlock{Name: string(p.name), Field: p.field})
 	}
 	return blocks
+}
+
+// ProviderInfo is what a settings screen needs to know about a provider.
+type ProviderInfo struct {
+	Name         string // as written in the configuration
+	DisplayName  string
+	DefaultModel string
+	DefaultURL   string
+	NeedsKey     bool
+	NeedsURL     bool
+
+	// Converses says it can hold a conversation. Mock cannot.
+	Converses bool
+}
+
+// ProviderDetails is every provider, in the order PREFERENCES offers them.
+func ProviderDetails() []ProviderInfo {
+	table := providerTable()
+	infos := make([]ProviderInfo, 0, len(table))
+	for _, p := range table {
+		infos = append(infos, ProviderInfo{
+			Name:         string(p.name),
+			DisplayName:  p.display,
+			DefaultModel: p.model,
+			DefaultURL:   p.url,
+			NeedsKey:     p.needs == needsKey,
+			NeedsURL:     p.needs == needsURL,
+			Converses:    p.speaks != noAPI,
+		})
+	}
+	return infos
 }

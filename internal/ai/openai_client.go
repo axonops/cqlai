@@ -117,7 +117,11 @@ func (conv *AIConversation) continueOpenAI(ctx context.Context, userInput string
 			case "user":
 				messages = append(messages, openai.UserMessage(msg.Content))
 			case "assistant":
-				messages = append(messages, openai.AssistantMessage(msg.Content))
+				if msg.ToolResult {
+					messages = append(messages, openai.UserMessage(msg.Content))
+				} else {
+					messages = append(messages, openai.AssistantMessage(msg.Content))
+				}
 			}
 		}
 
@@ -156,7 +160,7 @@ func (conv *AIConversation) continueOpenAI(ctx context.Context, userInput string
 		})
 	})
 	if err != nil {
-		return nil, nil, fmt.Errorf("%s API error: %v", conv.Provider, err)
+		return nil, nil, fmt.Errorf("%s API error: %w", conv.Provider, providerFailure(ctx, conv.Provider, conv.Model, conv.APIKey, err))
 	}
 
 	if len(completion.Choices) == 0 {
@@ -181,7 +185,7 @@ func (conv *AIConversation) continueOpenAI(ctx context.Context, userInput string
 			}
 
 			// Execute the tool
-			result := ExecuteToolCall(toolCall.Function.Name, args)
+			result := conv.executeToolCall(toolCall.Function.Name, args)
 
 			// Check if this is a submit_query_plan tool and it succeeded
 			if toolCall.Function.Name == ToolSubmitQueryPlan.String() && result.Success && result.QueryPlan != nil {
@@ -236,8 +240,9 @@ func (conv *AIConversation) continueOpenAI(ctx context.Context, userInput string
 
 			// Add the tool result and continue
 			conv.Messages = append(conv.Messages, ConversationMessage{
-				Role:    "assistant",
-				Content: fmt.Sprintf("Tool %s result: %s", toolCall.Function.Name, responseContent),
+				Role:       "assistant",
+				Content:    fmt.Sprintf("Tool %s result: %s", toolCall.Function.Name, responseContent),
+				ToolResult: true,
 			})
 
 			// Continue the conversation
@@ -256,7 +261,7 @@ func (conv *AIConversation) continueOpenAI(ctx context.Context, userInput string
 	if cmd, arg, found := ParseCommand(responseText); found {
 		logger.DebugfToFile("AIConversation", "[%s] Executing command: %s with arg: %s", conv.ID, cmd, arg)
 
-		result := ExecuteCommand(cmd, arg)
+		result := conv.runCommand(cmd, arg)
 
 		// Check if user interaction is needed
 		if result.NeedsUserSelection {
