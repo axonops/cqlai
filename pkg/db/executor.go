@@ -297,6 +297,15 @@ func (s *Session) ExecuteCQLQueryWithValues(query string, values ...interface{})
 	return QueryResult{}
 }
 
+// useKeyspaceName returns the name to look up in the schema for a USE statement.
+func useKeyspaceName(query string) string {
+	parts := strings.Fields(query)
+	if len(parts) < 2 {
+		return ""
+	}
+	return cqlIdentifier(strings.TrimSuffix(parts[1], ";"))
+}
+
 // ExecuteCQLQuery executes a regular CQL query
 func (s *Session) ExecuteCQLQuery(query string) interface{} {
 	logger.DebugfToFile("ExecuteCQLQuery", "Called with query: %s", query)
@@ -314,10 +323,7 @@ func (s *Session) ExecuteCQLQuery(query string) interface{} {
 	case strings.HasPrefix(upperQuery, "USE "):
 		// Handle USE statement - gocql doesn't support USE directly
 		// Return the keyspace name for the UI/router layer to handle
-		parts := strings.Fields(query)
-		if len(parts) >= 2 {
-			keyspace := strings.Trim(strings.Trim(parts[1], ";"), "\"")
-
+		if keyspace := useKeyspaceName(query); keyspace != "" {
 			// Verify the keyspace exists
 			// Use appropriate system table based on Cassandra version
 			var exists string

@@ -302,6 +302,7 @@ Cassandraからのエラーだけでなく、CQLAI自身が拒否したもの (�
   EXPAND ON;  -- 垂直出力モード
   SOURCE 'script.cql';  -- CQLスクリプトを実行
   ```
+  `USE MyKs;` は `myks` を選択します。大文字と小文字を区別するには `USE "MyKs";` を使います。
 - **AI駆動のクエリ生成:**
   ```sql
   .ai What keyspaces are there?

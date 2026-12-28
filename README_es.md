@@ -317,6 +317,7 @@ termina una sentencia, y un `BEGIN BATCH` termina en `APPLY BATCH;`.
   EXPAND ON;  -- Modo de salida vertical
   SOURCE 'script.cql';  -- Ejecutar script CQL
   ```
+  `USE MyKs;` selecciona `myks`. Para conservar las mayúsculas, usa `USE "MyKs";`.
 - **Generación de Consultas Potenciada por IA:**
   ```sql
   .ai ¿Qué keyspaces hay?

@@ -342,6 +342,7 @@ comment does not end a statement, and a `BEGIN BATCH` ends at `APPLY BATCH;`.
   EXPAND ON;  -- Vertical output mode
   SOURCE 'script.cql';  -- Execute CQL script
   ```
+  `USE MyKs;` selects `myks`. To keep the capitals, use `USE "MyKs";`.
 - **AI-Powered Query Generation:**
   ```sql
   .ai What keyspaces are there?
