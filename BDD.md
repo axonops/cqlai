@@ -34,7 +34,6 @@ A PR is mergeable only if **all** of the following are true:
 | 3 | All existing scenarios still pass | CI: `bdd-tests` job |
 | 4 | All new scenarios pass | CI: `bdd-tests` job |
 | 5 | New step definitions are reviewed (no `Skip`, no `// TODO`) | Reviewer |
-| 6 | CHANGELOG entry references the new scenario in `Tests` or relevant section | `docs-quality-reviewer` |
 
 ### Exceptions (the only ones)
 
@@ -274,7 +273,6 @@ open report.html
 - [ ] Step definitions added or updated: <path>
 - [ ] `go test -v -count=1 -run BDD ./test/bdd/... ./internal/router/... ./pkg/ai/...` passes locally
 - [ ] CI `bdd-tests` job is green
-- [ ] CHANGELOG entry mentions the new scenario(s)
 - [ ] (If CQL-affecting) integration suite green on every Cassandra matrix version
 ```
 
@@ -320,4 +318,3 @@ this repo:
 - `go-bootstrap:godog-bdd-tests` skill — Go/godog specifics.
 - [Cucumber Gherkin reference](https://cucumber.io/docs/gherkin/reference/).
 - [godog README](https://github.com/cucumber/godog).
-- CHANGELOG.md — every PR appends a `Tests` entry referencing the new scenario.
