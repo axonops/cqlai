@@ -15,8 +15,8 @@ import (
 	"github.com/axonops/cqlai/pkg/db"
 )
 
-// fakeModel is a provider that speaks the OpenAI chat completions API and
-// answers from a script, one reply per request. It stands in for a real model
+// fakeModel is a provider that speaks the OpenAI chat completions API, and
+// OpenAI's Responses API at /responses, and answers from a script, one reply per request. It stands in for a real model
 // so that the whole conversation, tool calls included, runs as it would
 // against one.
 type fakeModel struct {
@@ -29,6 +29,7 @@ type fakeModel struct {
 
 	mu       sync.Mutex
 	replies  []fakeReply
+	paths    []string   // the path of each request
 	requests []string   // the text of every message of each request
 	roles    [][]string // the role of every message of each request
 	models   []string   // what GET /models lists
@@ -38,6 +39,9 @@ type fakeModel struct {
 type fakeReply struct {
 	status int
 	body   string
+
+	// message is the reply in chat completions' shape, nil for a refusal.
+	message map[string]any
 }
 
 func newFakeModel(t *testing.T) *fakeModel {
@@ -75,13 +79,19 @@ func (m *fakeModel) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	body, _ := io.ReadAll(r.Body)
+	type message struct {
+		Role    string          `json:"role"`
+		Content json.RawMessage `json:"content"`
+	}
 	var req struct {
-		Messages []struct {
-			Role    string          `json:"role"`
-			Content json.RawMessage `json:"content"`
-		} `json:"messages"`
+		Messages []message `json:"messages"`
+		Input    []message `json:"input"`
 	}
 	_ = json.Unmarshal(body, &req)
+	toResponses := strings.HasSuffix(r.URL.Path, "/responses")
+	if toResponses {
+		req.Messages = req.Input
+	}
 	var text strings.Builder
 	var roles []string
 	for _, msg := range req.Messages {
@@ -96,6 +106,7 @@ func (m *fakeModel) serve(w http.ResponseWriter, r *http.Request) {
 	}
 
 	m.mu.Lock()
+	m.paths = append(m.paths, r.URL.Path)
 	m.requests = append(m.requests, text.String())
 	m.roles = append(m.roles, roles)
 	if len(m.replies) == 0 {
@@ -107,10 +118,37 @@ func (m *fakeModel) serve(w http.ResponseWriter, r *http.Request) {
 	reply := m.replies[0]
 	m.replies = m.replies[1:]
 	m.mu.Unlock()
+	if toResponses && reply.message != nil {
+		reply.body = asResponse(reply.message)
+	}
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(reply.status)
 	_, _ = io.WriteString(w, reply.body)
+}
+
+// asResponse is a chat completions message as the Responses API sends it,
+// after the reasoning its models put first.
+func asResponse(message map[string]any) string {
+	output := []map[string]any{{"type": "reasoning", "id": "rs-test", "summary": []any{}}}
+	if calls, ok := message["tool_calls"].([]map[string]any); ok {
+		for _, call := range calls {
+			function := call["function"].(map[string]any)
+			output = append(output, map[string]any{
+				"type": "function_call", "call_id": call["id"],
+				"name": function["name"], "arguments": function["arguments"],
+			})
+		}
+	} else {
+		output = append(output, map[string]any{
+			"type": "message", "role": "assistant",
+			"content": []map[string]any{{"type": "output_text", "text": message["content"]}},
+		})
+	}
+	body, _ := json.Marshal(map[string]any{
+		"id": "resp-test", "object": "response", "status": "completed", "output": output,
+	})
+	return string(body)
 }
 
 func (m *fakeModel) listModels(w http.ResponseWriter) {
@@ -178,7 +216,7 @@ func (m *fakeModel) queue(message map[string]any, finish string) {
 		}},
 	})
 	m.mu.Lock()
-	m.replies = append(m.replies, fakeReply{status: http.StatusOK, body: string(body)})
+	m.replies = append(m.replies, fakeReply{status: http.StatusOK, body: string(body), message: message})
 	m.mu.Unlock()
 }
 
@@ -201,6 +239,22 @@ func (m *fakeModel) requestCount() int {
 // config points a provider that takes no key at the fake.
 func (m *fakeModel) config() *config.AIConfig {
 	return &config.AIConfig{Provider: "ollama", Model: "test-model", URL: m.server.URL}
+}
+
+// openAIConfig is OpenAI at its own address, with the requests to it carried
+// to the fake instead.
+func (m *fakeModel) openAIConfig() *config.AIConfig {
+	return &config.AIConfig{Provider: "openai", Model: "test-model", APIKey: "openai-key",
+		HTTPClient: &http.Client{Transport: divert(strings.TrimPrefix(m.server.URL, "http://"))}}
+}
+
+// divert sends every request to the host it names, whatever its URL says.
+type divert string
+
+func (host divert) RoundTrip(r *http.Request) (*http.Response, error) {
+	r = r.Clone(r.Context())
+	r.URL.Scheme, r.URL.Host = "http", string(host)
+	return http.DefaultTransport.RoundTrip(r)
 }
 
 // schemaOf is a schema cache holding one table per keyspace, each keyed on id.

@@ -232,8 +232,8 @@ func TestAConversationIsContinuedByTheProviderItWasStartedWith(t *testing.T) {
 // OpenRouter had its own copy of it - 314 lines identical to the character
 // apart from the names in it - and Ollama had a second, hand-written, which
 // posted to the OpenAI-compatible endpoint and then read the reply as though
-// it were Ollama's own API. They differ in one thing, the URL, so that is the
-// only thing that differs here.
+// it were Ollama's own API. They differ in the URL, which also decides whether
+// chat completions or OpenAI's Responses API is asked.
 func TestTheOpenAIAPIIsOneConversation(t *testing.T) {
 	openAI, _ := providerNamed(ProviderOpenAI)
 

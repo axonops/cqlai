@@ -22,9 +22,15 @@ const (
 // that would not parse.
 const anthropicMaxTokens = 16000
 
+// openRouterOpenAIMaxTokens is the room an OpenAI model behind OpenRouter is
+// given. Its reasoning is counted as well as its answer.
+const openRouterOpenAIMaxTokens = 16000
+
 // Default model names for each provider
 const (
-	DefaultOpenAIModel = "gpt-4-turbo-preview"
+	// DefaultOpenAIModel: gpt-4-turbo-preview was the default, and OpenAI has
+	// shut it down.
+	DefaultOpenAIModel = "gpt-6.2-sol"
 
 	// DefaultAnthropicModel: claude-3-sonnet-20240229 was the default, and
 	// that model has been retired - the provider answered every question with
@@ -36,7 +42,7 @@ const (
 	DefaultGeminiModel = "gemini-3.8-flash"
 
 	DefaultOllamaModel     = "llama3"
-	DefaultOpenRouterModel = "openai/gpt-4-turbo-preview"
+	DefaultOpenRouterModel = "openai/gpt-6.2-sol"
 )
 
 // JSON parsing markers

@@ -1,8 +1,8 @@
 # The public pkg/ai facade turns a question into CQL and hands it back to the
 # caller; it never runs what it writes.
 #
-# The model is a fake that speaks the OpenAI chat completions API and answers
-# from a script, so every scenario runs the real conversation, tool calls
+# The model is a fake that speaks the OpenAI chat completions and Responses
+# APIs and answers from a script, so every scenario runs the real conversation, tool calls
 # included, without a network or a cluster. The schema is a cache built in the
 # step definitions, not a live session.
 #
@@ -80,6 +80,15 @@ Feature: Asking the AI assistant for CQL
     And the model will then write a "SELECT" on "shop.orders"
     When I ask "show me order 42"
     Then the request after the lookup ends on the user's turn
+
+  # OpenAI's current models call tools only through its Responses API.
+  Scenario: A question to OpenAI that looks up the schema is answered
+    Given the provider is OpenAI
+    And the model will look up the keyspaces first
+    And the model will then write a "SELECT" on "shop.orders"
+    When I ask "show me order 42"
+    Then the answer is the CQL "SELECT * FROM shop.orders WHERE id = 42;"
+    And every request went to "/v1/responses"
 
   # Cassandra folds a name that is not quoted to lower case, so a keyspace
   # created as "Test" has to be written in quotes, and in the schema's case

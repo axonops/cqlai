@@ -80,9 +80,9 @@ type AIConversation struct {
 	anthropicClient   *anthropic.Client
 	anthropicMessages []anthropic.MessageParam // Track actual Anthropic message format
 
-	// openaiClient is every provider that speaks the OpenAI API - OpenAI
-	// itself and OpenRouter - which differ only in the base URL it was
-	// built with. Ollama is not one of them: it is asked over its own API.
+	// openaiClient is every provider that speaks the OpenAI API: OpenAI
+	// itself, OpenRouter, Gemini and Ollama. The base URL it was built with
+	// also decides which of OpenAI's two APIs is used: see takesResponses.
 	openaiClient *openai.Client
 }
 
