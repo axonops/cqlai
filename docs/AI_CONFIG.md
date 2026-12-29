@@ -40,7 +40,7 @@ AI providers are configured in the `cqlai.json` configuration file. Copy `cqlai.
   "provider": "openai",
   "openai": {
     "apiKey": "your-openai-api-key-here",
-    "model": "gpt-4-turbo-preview"  // Optional, defaults to gpt-4-turbo-preview
+    "model": "gpt-6.2-sol"  // Optional, defaults to gpt-6.2-sol
   }
 }
 ```
@@ -129,7 +129,7 @@ When the AI generates a query, you can:
 
 Currently implemented:
 - Mock provider for testing
-- OpenAI API integration (GPT-4, GPT-3.5)
+- OpenAI API integration (GPT-6)
 - Anthropic API integration (Claude 3)
 - Google Gemini API integration
 - Ollama support (local models and OpenAI-compatible APIs)

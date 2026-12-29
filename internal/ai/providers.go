@@ -34,9 +34,10 @@ const (
 	// openAIAPI is the OpenAI API, which most providers speak. They differ
 	// only in the base URL.
 	//
-	// OpenAI, OpenRouter, Gemini and Ollama all answer chat completions with
-	// tool calls at /chat/completions under their own base URL, so they are
-	// one conversation with four addresses.
+	// OpenRouter, Gemini and Ollama answer chat completions with tool calls
+	// at /chat/completions under their own base URL. OpenAI's own address is
+	// asked at /responses instead: see takesResponses. All four are one
+	// conversation.
 	openAIAPI
 )
 

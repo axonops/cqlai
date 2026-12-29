@@ -69,7 +69,7 @@ It is built with [Bubble Tea](https://github.com/charmbracelet/bubbletea), [Bubb
   - [CQLSHRC Compatibility](#cqlshrc-compatibility)
   - [CQLAI JSON Configuration](#cqlai-json-configuration)
   - [AI Provider Configuration](#ai-provider-configuration)
-    - [OpenAI](#openai-gpt-4--gpt-35)
+    - [OpenAI](#openai-gpt-6)
     - [Anthropic](#anthropic-claude)
     - [Google Gemini](#google-gemini)
     - [Synthetic](#synthetic-multiple-open-source-models)
@@ -1295,7 +1295,7 @@ For advanced features and AI configuration, CQLAI uses its own JSON format:
   "ai": {
     "provider": "openai",
     "apiKey": "sk-...",
-    "model": "gpt-4-turbo-preview"
+    "model": "gpt-6.2-sol"
   }
 }
 ```
@@ -1318,14 +1318,15 @@ For advanced features and AI configuration, CQLAI uses its own JSON format:
 
 To enable AI-powered query generation, configure your preferred provider in the `ai` section of your `cqlai.json` file.
 
-#### OpenAI (GPT-4 & GPT-3.5)
+#### OpenAI (GPT-6)
 
 Use OpenAI for high-quality, general-purpose query generation. Requires an OpenAI API key.
 
 - **Get API Key:** [platform.openai.com/api-keys](https://platform.openai.com/api-keys)
 - **Recommended Models:**
-  - `gpt-4-turbo-preview` (default, recommended for best results)
-  - `gpt-3.5-turbo` (faster, more cost-effective)
+  - `gpt-6.2-sol` (default)
+  - `gpt-6.3-astra` (more capable, more expensive)
+  - `gpt-6-luna` (faster, more cost-effective)
 
 **Configuration:**
 ```json
@@ -1333,7 +1334,7 @@ Use OpenAI for high-quality, general-purpose query generation. Requires an OpenA
   "ai": {
     "provider": "openai",
     "apiKey": "sk-...",
-    "model": "gpt-4-turbo-preview"
+    "model": "gpt-6.2-sol"
   }
 }
 ```
@@ -1414,6 +1415,7 @@ Use Synthetic to access a vast selection of open-source AI models at very reason
 **Notes:**
 - Synthetic presents an OpenAI-compatible interface, so you use the `openai` provider in your configuration
 - The `url` field overrides the default OpenAI endpoint to point to Synthetic
+- OpenAI itself is asked through its Responses API; a `url` that is not OpenAI's is asked for chat completions
 - API key is required - obtain one from [synthetic.new](https://synthetic.new/)
 
 #### Ollama (Local Models)
@@ -1697,7 +1699,7 @@ Neither sends any rows. The trace and the definition are what go out.
 
 Configure your preferred AI provider in `cqlai.json`:
 
-- **[OpenAI](https://openai.com/)** (GPT-4, GPT-3.5)
+- **[OpenAI](https://openai.com/)** (GPT-6)
 - **[Anthropic](https://www.anthropic.com/)** (Claude)
 - **[Google Gemini](https://ai.google.dev/)**
 - **[Ollama](https://ollama.ai/)** (local models, over its OpenAI-compatible endpoint)

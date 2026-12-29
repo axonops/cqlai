@@ -62,13 +62,19 @@ func CheckProvider(ctx context.Context, settings *AIConfig) error {
 		return err
 	}
 	const prompt = "Reply with the single word OK."
-	if client.anthropic != nil {
+	switch {
+	case client.anthropic != nil:
 		_, err = client.anthropic.Messages.New(ctx, anthropic.MessageNewParams{
 			Model:     anthropic.Model(settings.Model),
 			MaxTokens: 16,
 			Messages:  []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock(prompt))},
 		})
-	} else {
+	case takesResponses(settings.URL):
+		// The API a question will go to, so that a model that passes here is
+		// not refused there.
+		_, err = newResponse(ctx, client.openai, settings.Model,
+			[]ConversationMessage{{Role: "user", Content: prompt}}, nil)
+	default:
 		// No token limit: newer OpenAI models refuse max_tokens, and the
 		// prompt asks for one word anyway.
 		_, err = client.openai.Chat.Completions.New(ctx, openai.ChatCompletionNewParams{

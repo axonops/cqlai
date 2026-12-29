@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/axonops/cqlai/internal/logger"
@@ -69,124 +70,158 @@ func getOpenAITools() []openai.ChatCompletionToolParam {
 			Function: shared.FunctionDefinitionParam{
 				Name:        tool.Name,
 				Description: param.NewOpt(tool.Description),
-				Parameters: shared.FunctionParameters{
-					"type":       "object",
-					"properties": tool.Parameters,
-					"required":   tool.Required,
-				},
+				Parameters:  toolSchema(tool),
 			},
 		}
 	}
 	return tools
 }
 
+// toolSchema is the JSON schema of a tool's arguments.
+func toolSchema(tool ToolDefinition) map[string]any {
+	return map[string]any{
+		"type":       "object",
+		"properties": tool.Parameters,
+		"required":   tool.Required,
+	}
+}
+
+// openAIReply is a model's reply, whichever of OpenAI's two APIs it came by.
+type openAIReply struct {
+	text  string
+	calls []openAIToolCall
+}
+
+type openAIToolCall struct {
+	name      string
+	arguments string // JSON, as the model wrote it
+}
+
+// askChatCompletions sends the conversation to a /chat/completions endpoint.
+func (conv *AIConversation) askChatCompletions(ctx context.Context, history []ConversationMessage) (*openAIReply, error) {
+	messages := make([]openai.ChatCompletionMessageParamUnion, 0, len(history))
+	for _, msg := range history {
+		switch msg.Role {
+		case "system":
+			messages = append(messages, openai.SystemMessage(msg.Content))
+		case "user":
+			messages = append(messages, openai.UserMessage(msg.Content))
+		case "assistant":
+			messages = append(messages, openai.AssistantMessage(msg.Content))
+		}
+	}
+
+	params := openai.ChatCompletionNewParams{
+		Messages: messages,
+		Model:    openai.ChatModel(conv.Model),
+		Tools:    getOpenAITools(),
+	}
+	if Provider(conv.Provider) == ProviderOpenRouter && strings.HasPrefix(conv.Model, "openai/") {
+		// OpenAI's current models refuse a temperature and max_tokens.
+		params.MaxCompletionTokens = param.NewOpt(int64(openRouterOpenAIMaxTokens))
+	} else {
+		params.MaxTokens = param.NewOpt(int64(1024))
+		params.Temperature = param.NewOpt(0.2) // Low temperature for more deterministic output
+	}
+
+	completion, err := retryWithBackoffOpenAI(ctx, 3, func(ctx context.Context) (*openai.ChatCompletion, error) {
+		return conv.openaiClient.Chat.Completions.New(ctx, params)
+	})
+	if err != nil {
+		return nil, err
+	}
+	if len(completion.Choices) == 0 {
+		return nil, fmt.Errorf("no response from %s", conv.Provider)
+	}
+
+	message := completion.Choices[0].Message
+	reply := &openAIReply{text: message.Content}
+	for _, call := range message.ToolCalls {
+		reply.calls = append(reply.calls, openAIToolCall{name: call.Function.Name, arguments: call.Function.Arguments})
+	}
+	return reply, nil
+}
+
 // continueOpenAI continues a conversation with anything that speaks the
-// OpenAI API: OpenAI itself, and OpenRouter.
+// OpenAI API: OpenAI itself, OpenRouter, Gemini and Ollama. OpenAI's own
+// models are asked through its Responses API and everything else through chat
+// completions; what is made of the reply is the same.
 //
 // OpenRouter had its own copy of this file, identical to the character apart
 // from the names in it. Two copies of a conversation are two places to fix a
 // bug in one, and the second copy is the one nobody remembers.
 func (conv *AIConversation) continueOpenAI(ctx context.Context, userInput string) (*AIResult, *InteractionRequest, error) {
-	// Build messages array from conversation history using the official SDK types
-	var messages []openai.ChatCompletionMessageParamUnion
+	// What is sent is the history, except where the model is told something
+	// other than what is recorded.
+	var history []ConversationMessage
 
-	// On first call, add system prompt and the original request
 	if len(conv.Messages) == 0 {
-		// Add system prompt only on first call
-		messages = append(messages, openai.SystemMessage(SystemPrompt))
-		conv.Messages = append(conv.Messages, ConversationMessage{Role: "system", Content: SystemPrompt})
-
-		// Add the original request
-		userPrompt := UserPrompt(conv.OriginalRequest, conv.SchemaContext)
-		messages = append(messages, openai.UserMessage(userPrompt))
-		conv.Messages = append(conv.Messages, ConversationMessage{Role: "user", Content: userPrompt})
+		// On the first call, the system prompt and the original request
+		conv.Messages = append(conv.Messages,
+			ConversationMessage{Role: "system", Content: SystemPrompt},
+			ConversationMessage{Role: "user", Content: UserPrompt(conv.OriginalRequest, conv.SchemaContext)})
+		history = append(history, conv.Messages...)
 	} else {
-		// Build message history (which already includes system prompt from first call)
 		for _, msg := range conv.Messages {
-			switch msg.Role {
-			case "system":
-				messages = append(messages, openai.SystemMessage(msg.Content))
-			case "user":
-				messages = append(messages, openai.UserMessage(msg.Content))
-			case "assistant":
-				if msg.ToolResult {
-					messages = append(messages, openai.UserMessage(msg.Content))
-				} else {
-					messages = append(messages, openai.AssistantMessage(msg.Content))
-				}
+			if msg.ToolResult {
+				msg.Role = "user"
 			}
+			history = append(history, msg)
 		}
 
-		// Add new user input if provided
 		if userInput != "" {
-			// For follow-up questions, make it clear this is a follow-up
-			followUpMessage := userInput
-			if len(conv.Messages) > 0 {
-				// This is a follow-up in an existing conversation
-				followUpMessage = "Follow-up question (answer only this, don't repeat previous response): " + userInput
-			}
-			messages = append(messages, openai.UserMessage(followUpMessage))
-			conv.Messages = append(conv.Messages, ConversationMessage{Role: "user", Content: userInput}) // Store original for history
+			// Make it clear to the model that this is a follow-up, and keep
+			// what the user typed for the history.
+			history = append(history, ConversationMessage{
+				Role:    "user",
+				Content: "Follow-up question (answer only this, don't repeat previous response): " + userInput,
+			})
+			conv.Messages = append(conv.Messages, ConversationMessage{Role: "user", Content: userInput})
 		}
 	}
-
-	// Get tool definitions for continued conversation
-	tools := getOpenAITools()
-
-	// Make API call using the stored client
-	logger.DebugfToFile("AIConversation", "[%s] Calling %s with %d messages and %d tools", conv.ID, conv.Provider, len(messages), len(tools))
 
 	// Use the existing client from the conversation
 	if conv.openaiClient == nil {
 		return nil, nil, fmt.Errorf("%s client not initialized", conv.Provider)
 	}
 
-	// Use retry logic for API calls
-	completion, err := retryWithBackoffOpenAI(ctx, 3, func(ctx context.Context) (*openai.ChatCompletion, error) {
-		return conv.openaiClient.Chat.Completions.New(ctx, openai.ChatCompletionNewParams{
-			Messages:    messages,
-			Model:       openai.ChatModel(conv.Model),
-			Tools:       tools,
-			MaxTokens:   param.NewOpt(int64(1024)),
-			Temperature: param.NewOpt(0.2), // Low temperature for more deterministic output
-		})
-	})
+	logger.DebugfToFile("AIConversation", "[%s] Calling %s with %d messages", conv.ID, conv.Provider, len(history))
+
+	ask := conv.askChatCompletions
+	if takesResponses(conv.BaseURL) {
+		ask = conv.askResponses
+	}
+	reply, err := ask(ctx, history)
 	if err != nil {
 		return nil, nil, fmt.Errorf("%s API error: %w", conv.Provider, providerFailure(ctx, conv.Provider, conv.Model, conv.APIKey, err))
 	}
 
-	if len(completion.Choices) == 0 {
-		return nil, nil, fmt.Errorf("no response from %s", conv.Provider)
-	}
-
-	choice := completion.Choices[0]
-
 	// Check if the model wants to call functions
-	if len(choice.Message.ToolCalls) > 0 {
-		logger.DebugfToFile("AIConversation", "[%s] Model requested %d tool calls", conv.ID, len(choice.Message.ToolCalls))
+	if len(reply.calls) > 0 {
+		logger.DebugfToFile("AIConversation", "[%s] Model requested %d tool calls", conv.ID, len(reply.calls))
 
 		// Process tool calls similarly to ProcessRequestWithTools
-		for _, toolCall := range choice.Message.ToolCalls {
-			logger.DebugfToFile("AIConversation", "[%s] Processing tool call: %s", conv.ID, toolCall.Function.Name)
+		for _, toolCall := range reply.calls {
+			logger.DebugfToFile("AIConversation", "[%s] Processing tool call: %s", conv.ID, toolCall.name)
 
 			// Parse the arguments
 			var args map[string]any
-			if err := json.Unmarshal([]byte(toolCall.Function.Arguments), &args); err != nil {
+			if err := json.Unmarshal([]byte(toolCall.arguments), &args); err != nil {
 				logger.DebugfToFile("AIConversation", "[%s] Failed to parse tool arguments: %v", conv.ID, err)
 				continue
 			}
 
 			// Execute the tool
-			result := conv.executeToolCall(toolCall.Function.Name, args)
+			result := conv.executeToolCall(toolCall.name, args)
 
 			// Check if this is a submit_query_plan tool and it succeeded
-			if toolCall.Function.Name == ToolSubmitQueryPlan.String() && result.Success && result.QueryPlan != nil {
+			if toolCall.name == ToolSubmitQueryPlan.String() && result.Success && result.QueryPlan != nil {
 				logger.DebugfToFile("AIConversation", "[%s] Query plan submitted via tool", conv.ID)
 				return result.QueryPlan, nil, nil
 			}
 
 			// Check if this is an info tool
-			if toolCall.Function.Name == ToolInfo.String() && result.Success && result.InfoResponse != nil {
+			if toolCall.name == ToolInfo.String() && result.Success && result.InfoResponse != nil {
 				logger.DebugfToFile("AIConversation", "[%s] Info response submitted via tool", conv.ID)
 				// Return a QueryPlan that represents an informational response
 				return &AIResult{
@@ -233,7 +268,7 @@ func (conv *AIConversation) continueOpenAI(ctx context.Context, userInput string
 			// Add the tool result and continue
 			conv.Messages = append(conv.Messages, ConversationMessage{
 				Role:       "assistant",
-				Content:    fmt.Sprintf("Tool %s result: %s", toolCall.Function.Name, responseContent),
+				Content:    fmt.Sprintf("Tool %s result: %s", toolCall.name, responseContent),
 				ToolResult: true,
 			})
 
@@ -243,7 +278,7 @@ func (conv *AIConversation) continueOpenAI(ctx context.Context, userInput string
 	}
 
 	// Handle text response
-	responseText := choice.Message.Content
+	responseText := reply.text
 	logger.DebugfToFile("AIConversation", "[%s] Response: %s", conv.ID, responseText)
 
 	// Add assistant response to conversation history

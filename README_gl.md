@@ -66,7 +66,7 @@ Está construído con [Bubble Tea](https://github.com/charmbracelet/bubbletea), 
   - [Compatibilidade con CQLSHRC](#compatibilidade-con-cqlshrc)
   - [Configuración JSON de CQLAI](#configuración-json-de-cqlai)
   - [Configuración de Provedor de IA](#configuración-de-provedor-de-ia)
-    - [OpenAI](#openai-gpt-4-e-gpt-35)
+    - [OpenAI](#openai-gpt-6)
     - [Anthropic](#anthropic-claude-3)
     - [Google Gemini](#google-gemini)
     - [Synthetic](#synthetic-múltiples-modelos-de-código-aberto)
@@ -927,7 +927,7 @@ Para características avanzadas e configuración de IA, CQLAI usa o seu propio f
   "ai": {
     "provider": "openai",
     "apiKey": "sk-...",
-    "model": "gpt-4-turbo-preview"
+    "model": "gpt-6.2-sol"
   }
 }
 ```
@@ -950,14 +950,15 @@ Para características avanzadas e configuración de IA, CQLAI usa o seu propio f
 
 Para habilitar a xeración de consultas potenciada por IA, configura o teu provedor preferido na sección `ai` do teu arquivo `cqlai.json`.
 
-#### OpenAI (GPT-4 e GPT-3.5)
+#### OpenAI (GPT-6)
 
 Usa OpenAI para xeración de consultas de alta calidade e propósito xeral. Require unha clave API de OpenAI.
 
 - **Obter Clave API:** [platform.openai.com/api-keys](https://platform.openai.com/api-keys)
 - **Modelos Recomendados:**
-  - `gpt-4-turbo-preview` (predeterminado, recomendado para mellores resultados)
-  - `gpt-3.5-turbo` (máis rápido, máis económico)
+  - `gpt-6.2-sol` (predeterminado)
+  - `gpt-6.3-astra` (máis capaz, máis caro)
+  - `gpt-6-luna` (máis rápido, máis económico)
 
 **Configuración:**
 ```json
@@ -965,7 +966,7 @@ Usa OpenAI para xeración de consultas de alta calidade e propósito xeral. Requ
   "ai": {
     "provider": "openai",
     "apiKey": "sk-...",
-    "model": "gpt-4-turbo-preview"
+    "model": "gpt-6.2-sol"
   }
 }
 ```
@@ -1041,6 +1042,7 @@ Usa Synthetic para acceder a unha ampla selección de modelos de IA de código a
 **Notas:**
 - Synthetic presenta unha interface compatible con OpenAI, polo que usas o provedor `openai` na túa configuración
 - O campo `url` sobrescribe o endpoint de OpenAI predeterminado para apuntar a Synthetic
+- A OpenAI pregúntaselle mediante a súa API Responses; a unha `url` que non sexa de OpenAI, mediante chat completions
 - Requírese unha clave API - obtena de [synthetic.new](https://synthetic.new/)
 
 #### Ollama (Modelos Locais)
@@ -1212,7 +1214,7 @@ CQLAI inclúe capacidades de IA integradas para converter linguaxe natural en co
 
 Configura o teu provedor de IA preferido en `cqlai.json`:
 
-- **[OpenAI](https://openai.com/)** (GPT-4, GPT-3.5)
+- **[OpenAI](https://openai.com/)** (GPT-6)
 - **[Anthropic](https://www.anthropic.com/)** (Claude 3)
 - **[Google Gemini](https://ai.google.dev/)**
 - **[Synthetic](https://synthetic.new/)** (Múltiples modelos de código aberto)

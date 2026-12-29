@@ -29,6 +29,7 @@ type connectionUnderTest struct {
 	keyspace string
 	tables   map[string]string
 	model    *fakeModel
+	openAI   bool // the model is reached as OpenAI rather than by a URL
 }
 
 func (w *facadeWorld) connection(qualified string) (*connectionUnderTest, error) {
@@ -44,7 +45,28 @@ func (w *facadeWorld) connection(qualified string) (*connectionUnderTest, error)
 }
 
 func (c *connectionUnderTest) assistant(t *testing.T) (*Assistant, error) {
-	return newTestAssistant(t, schemaOf(c.tables), c.model.config())
+	cfg := c.model.config()
+	if c.openAI {
+		cfg = c.model.openAIConfig()
+	}
+	return newTestAssistant(t, schemaOf(c.tables), cfg)
+}
+
+func (w *facadeWorld) theProviderIsOpenAI() error {
+	w.first.openAI = true
+	return nil
+}
+
+func (w *facadeWorld) everyRequestWentTo(path string) error {
+	if len(w.first.model.paths) == 0 {
+		return errors.New("nothing was sent to the model")
+	}
+	for _, got := range w.first.model.paths {
+		if got != path {
+			return fmt.Errorf("a request went to %s, want %s", got, path)
+		}
+	}
+	return nil
 }
 
 func (w *facadeWorld) aConnectionWithTable(qualified string) (err error) {
@@ -325,6 +347,8 @@ func initFacadeScenario(t *testing.T) func(*godog.ScenarioContext) {
 		ctx.Step(`^the second connection's model is told only of keyspace "([^"]*)"$`, w.secondToldOnlyOf)
 		ctx.Step(`^I build an assistant for the provider "([^"]*)" with no key or URL$`, w.iBuildForProvider)
 		ctx.Step(`^building fails because no provider is configured$`, w.buildingFailsNotConfigured)
+		ctx.Step(`^the provider is OpenAI$`, w.theProviderIsOpenAI)
+		ctx.Step(`^every request went to "([^"]*)"$`, w.everyRequestWentTo)
 		ctx.Step(`^the reply fails$`, w.theReplyFails)
 		ctx.Step(`^the provider will refuse with status (\d+) and the reason "([^"]*)"$`, w.theProviderWillRefuse)
 		ctx.Step(`^the question fails with status (\d+) and the reason "([^"]*)"$`, w.theQuestionFailsWith)

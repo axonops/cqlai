@@ -974,7 +974,7 @@ validate = true
   "ai": {
     "provider": "openai",
     "apiKey": "sk-...",
-    "model": "gpt-4-turbo-preview"
+    "model": "gpt-6.2-sol"
   }
 }
 ```
@@ -1107,7 +1107,7 @@ CQLAIには、自然言語をCQLクエリに変換する組み込みのAI機能�
 
 `cqlai.json`で優先するAIプロバイダーを設定:
 
-- **[OpenAI](https://openai.com/)** (GPT-4、GPT-3.5)
+- **[OpenAI](https://openai.com/)** (GPT-6)
 - **[Anthropic](https://www.anthropic.com/)** (Claude 3)
 - **[Google Gemini](https://ai.google.dev/)**
 - **[Synthetic](https://synthetic.new/)** (複数のオープンソースモデル)
@@ -1146,6 +1146,7 @@ Syntheticを使用して、非常に合理的な価格で多数のオープン�
 **注意:**
 - Syntheticは OpenAI 互換インターフェースを提供するため、設定では `openai` プロバイダーを使用します
 - `url` フィールドはデフォルトのOpenAIエンドポイントをSyntheticに向けるように上書きします
+- OpenAI自体にはResponses APIで問い合わせ、OpenAI以外の`url`にはchat completionsで問い合わせます
 - APIキーが必要です - [synthetic.new](https://synthetic.new/)から取得してください
 
 ### 安全機能

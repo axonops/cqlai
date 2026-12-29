@@ -39,7 +39,7 @@ AIプロバイダーは`cqlai.json`設定ファイルで設定されます。`cq
   "provider": "openai",
   "openai": {
     "apiKey": "your-openai-api-key-here",
-    "model": "gpt-4-turbo-preview"  // オプション、デフォルトはgpt-4-turbo-preview
+    "model": "gpt-6.2-sol"  // オプション、デフォルトはgpt-6.2-sol
   }
 }
 ```
