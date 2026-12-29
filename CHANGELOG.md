@@ -40,17 +40,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **OpenAI is asked through its Responses API** (#320). Its current models call
-  tools only there, and some refuse the `max_tokens` and `temperature` every
-  question carried. Questions to `api.openai.com`, and the provider check, now
-  go to `/responses` without them, and ask OpenAI not to store the
-  conversation. OpenRouter, Gemini, Ollama, and `openai` with a `url` of its
-  own, such as Synthetic, are still asked for chat completions.
-- **The default OpenAI model is one that is still served** (#320).
-  `gpt-4-turbo-preview` has been shut down, so OpenAI answered nothing until a
-  model was named. The default is now `gpt-6.2-sol`, and `openai/gpt-6.2-sol`
-  through OpenRouter, where OpenAI models are no longer sent a `temperature` or
-  held to 1024 tokens, reasoning included.
 - **Built with Go 1.27.5 and `golang.org/x/net` v0.64.0,** which clear the
   known vulnerabilities in Go's standard library and in `golang.org/x/net`
   that cqlai reaches.
