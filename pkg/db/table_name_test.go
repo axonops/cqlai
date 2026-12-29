@@ -32,3 +32,18 @@ func TestALetterThatGrowsInUpperCaseDoesNotCrash(t *testing.T) {
 	assert.NotPanics(t, func() { extractTableName("SELECT ɐɐɐɐɐɐɐɐɐɐ FROM t") })
 	assert.NotPanics(t, func() { extractTableName("SELECT 'ɐɐɐɐɐɐɐɐɐɐ' FROM t") })
 }
+
+func TestUseKeyspaceName(t *testing.T) {
+	for query, want := range map[string]string{
+		"USE MyKs;":     "myks",
+		"USE shop;;":    "shop",
+		"use MY_KS":     "my_ks",
+		`USE "MyKs";`:   "MyKs",
+		`USE "MyKs";;`:  "MyKs",
+		`USE "select";`: "select",
+		`USE "SELECT"`:  "SELECT",
+		"USE":           "",
+	} {
+		assert.Equal(t, want, useKeyspaceName(query), query)
+	}
+}

@@ -262,6 +262,7 @@ var cqlHelpTopics = []HelpTopic{
 		},
 		Notes: []string{
 			"It is a session-level setting that does not affect other connections or persist across sessions.",
+			`USE MyKs selects myks. USE "MyKs" preserves the case of the name.`,
 			"The keyspace must exist, and there is no IF EXISTS clause.",
 			"Application code should prefer fully qualified table names over USE.",
 		},

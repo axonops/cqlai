@@ -314,6 +314,7 @@ sentenza, e un `BEGIN BATCH` remata en `APPLY BATCH;`.
   EXPAND ON;  -- Modo de saída vertical
   SOURCE 'script.cql';  -- Executar script CQL
   ```
+  `USE MyKs;` selecciona `myks`. Para conservar as maiúsculas, usa `USE "MyKs";`.
 - **Xeración de Consultas Potenciada por IA:**
   ```sql
   .ai Que keyspaces hai?
