@@ -36,8 +36,10 @@ func TestALetterThatGrowsInUpperCaseDoesNotCrash(t *testing.T) {
 func TestUseKeyspaceName(t *testing.T) {
 	for query, want := range map[string]string{
 		"USE MyKs;":     "myks",
+		"USE shop;;":    "shop",
 		"use MY_KS":     "my_ks",
 		`USE "MyKs";`:   "MyKs",
+		`USE "MyKs";;`:  "MyKs",
 		`USE "select";`: "select",
 		`USE "SELECT"`:  "SELECT",
 		"USE":           "",

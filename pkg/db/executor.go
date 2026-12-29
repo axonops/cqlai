@@ -303,7 +303,7 @@ func useKeyspaceName(query string) string {
 	if len(parts) < 2 {
 		return ""
 	}
-	return cqlIdentifier(strings.TrimSuffix(parts[1], ";"))
+	return cqlIdentifier(strings.TrimRight(parts[1], ";"))
 }
 
 // ExecuteCQLQuery executes a regular CQL query
