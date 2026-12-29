@@ -40,6 +40,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Built with Go 1.27.5 and `golang.org/x/net` v0.64.0,** which clear the
+  known vulnerabilities in Go's standard library and in `golang.org/x/net`
+  that cqlai reaches.
 - **Gemini answers after a tool call** (#273). A tool's result was sent as
   the model's own turn, and Gemini refuses a request that ends on one
   ("Requests ending with a model turn are not supported"), so a question
